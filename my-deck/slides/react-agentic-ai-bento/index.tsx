@@ -491,20 +491,7 @@ const Slide01WaitingScreen: Page = () => {
   return (
     <div
       className="rab-deck"
-      style={{
-        width: '100%',
-        height: '100%',
-        position: 'relative',
-        overflow: 'hidden',
-        background: '#F7F8FA',
-        color: 'var(--osd-text)',
-        fontFamily: 'var(--osd-font-body)',
-        padding: '44px 80px 48px',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        boxSizing: 'border-box',
-      }}
+      style={{ width: '100%', height: '100%', position: 'relative', overflow: 'hidden', color: 'var(--osd-text)', fontFamily: 'var(--osd-font-body)', padding: '44px 80px 48px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' }}
     >
       <img
         src={limeHero}
