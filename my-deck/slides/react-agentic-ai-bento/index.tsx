@@ -10,6 +10,7 @@ import {
   useSlidePageNumber,
 } from '@open-slide/core';
 import { useEffect, useState } from 'react';
+import heroLoopVideo from './assets/Maintaining_detail_for_realistic…_7d02c4b8_1080p.mp4';
 import aiCore from './assets/ai-core-monochrome.jpg';
 import block1b from './assets/blocks/1-another.png';
 import block1a from './assets/blocks/1.png';
@@ -563,116 +564,28 @@ const Slide01WaitingScreen: Page = () => {
         <MorphElement id="flow-hero-card">
           <div
             style={{
-              height: 460,
+              height: 480,
               borderRadius: 32,
               background: C.obsidian,
-              padding: 32,
-              boxSizing: 'border-box',
+              overflow: 'hidden',
+              border: '1px solid rgba(11,12,14,0.10)',
               boxShadow: '0 24px 60px rgba(11,12,14,0.14)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
+              position: 'relative',
             }}
           >
-            <svg viewBox="0 0 660 390" style={{ width: '100%', height: '100%' }}>
-              <rect
-                x="28"
-                y="62"
-                width="246"
-                height="266"
-                rx="20"
-                fill="#13161A"
-                stroke="#2A2E37"
-                strokeWidth="2"
-              />
-              <circle cx="58" cy="92" r="6" fill="#374151" />
-              <circle cx="78" cy="92" r="6" fill="#374151" />
-              <circle cx="98" cy="92" r="6" fill="#C7F938" />
-              <line x1="28" y1="114" x2="274" y2="114" stroke="#23272F" strokeWidth="2" />
-              <rect x="52" y="142" width="136" height="18" rx="6" fill="#23272F" />
-              <rect x="52" y="176" width="198" height="54" rx="12" fill="#1B1F26" />
-              <rect
-                x="52"
-                y="246"
-                width="198"
-                height="54"
-                rx="12"
-                fill="rgba(199,249,56,0.14)"
-                stroke="#C7F938"
-                strokeWidth="1.5"
-              />
-              <text
-                x="151"
-                y="279"
-                textAnchor="middle"
-                fill="#C7F938"
-                fontSize="16"
-                fontWeight="700"
-                fontFamily="JetBrains Mono, monospace"
-              >
-                &lt;ReactApp /&gt;
-              </text>
-
-              <path d="M 274 165 C 350 165, 385 130, 462 180" fill="none" stroke="#262A33" strokeWidth="2.5" />
-              <path d="M 274 195 L 462 195" fill="none" stroke="#262A33" strokeWidth="2.5" />
-              <path d="M 274 225 C 350 225, 385 260, 462 210" fill="none" stroke="#262A33" strokeWidth="2.5" />
-
-              <path
-                d="M 274 165 C 350 165, 385 130, 462 180"
-                fill="none"
-                stroke="#C7F938"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeDasharray="34 146"
-                style={{ animation: animate ? 'rab-beam-flow 2.2s linear infinite' : undefined }}
-              />
-              <path
-                d="M 274 195 L 462 195"
-                fill="none"
-                stroke="#C7F938"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeDasharray="40 140"
-                style={{ animation: animate ? 'rab-beam-flow 1.7s linear infinite' : undefined }}
-              />
-              <path
-                d="M 274 225 C 350 225, 385 260, 462 210"
-                fill="none"
-                stroke="#C7F938"
-                strokeWidth="3.5"
-                strokeLinecap="round"
-                strokeDasharray="34 146"
-                style={{ animation: animate ? 'rab-beam-flow 2.5s linear infinite' : undefined }}
-              />
-
-              <circle
-                cx="538"
-                cy="195"
-                r="82"
-                fill="rgba(199,249,56,0.10)"
-                stroke="rgba(199,249,56,0.35)"
-                strokeWidth="1.5"
-                style={{
-                  transformOrigin: '538px 195px',
-                  animation: animate ? 'rab-pulse 3s ease-in-out infinite' : undefined,
-                }}
-              />
-              <circle cx="538" cy="195" r="54" fill="#C7F938" />
-              <text x="538" y="204" textAnchor="middle" fill="#0B0C0E" fontSize="28" fontWeight="700">
-                ↗
-              </text>
-              <text
-                x="538"
-                y="312"
-                textAnchor="middle"
-                fill="#FFFFFF"
-                fontSize="14"
-                fontWeight="700"
-                letterSpacing="1.5"
-              >
-                AI SPARK
-              </text>
-            </svg>
+            <video
+              src={heroLoopVideo}
+              autoPlay
+              loop
+              muted
+              playsInline
+              style={{
+                width: '100%',
+                height: '100%',
+                objectFit: 'cover',
+                display: 'block',
+              }}
+            />
           </div>
         </MorphElement>
       </div>
