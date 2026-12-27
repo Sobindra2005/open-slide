@@ -24,6 +24,10 @@ import roadmap1 from './assets/roadmap/1.png';
 import roadmap2 from './assets/roadmap/2.png';
 import roadmap3 from './assets/roadmap/3.png';
 import studentsBw from './assets/students-bw.jpg';
+import geminiGeneratedImageDc563ce03d8ff3af from './assets/Gemini_Generated_Image_dc563ce03d8ff3af.jpeg';
+import geminiGeneratedImage46b5458c3fcad846 from './assets/Gemini_Generated_Image_46b5458c3fcad846.jpeg';
+
+
 
 const DEMO_VIDEOS = [
   {
@@ -739,26 +743,28 @@ const Slide02Instructor: Page = () => {
               }}
             >
               <img
-                src={instructorBw}
+                src={geminiGeneratedImage46b5458c3fcad846}
                 alt="Course Instructor"
-                style={{
-                  width: '100%',
-                  height: '100%',
-                  objectFit: 'cover',
-                  objectPosition: 'center top',
-                  display: 'block',
-                }}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 50%', display: 'block', translate: '0px 0px', objectViewBox: 'inset(0% 21.08% 0% 17.49%)' }}
               />
               <div style={{ position: 'absolute', bottom: 22, left: 22, right: 22 }}>
                 <div
                   style={{
-                    background: 'rgba(255,255,255,0.95)',
-                    borderRadius: 20,
-                    padding: '16px 22px',
+                    background: 'rgba(255,255,255,0.96)',
+                    borderRadius: 18,
+                    padding: '18px 24px',
                   }}
                 >
-                  <div style={{ fontSize: 23, fontWeight: 700, color: '#0B0C0E' }}>SOBHINDRA BUDHATHOKI</div>
-                  <div style={{ fontSize: 16, color: '#384052', marginTop: 2 }}>{''}</div>
+                  <div
+                    style={{
+                      fontSize: 22,
+                      fontWeight: 700,
+                      letterSpacing: '0.02em',
+                      color: '#0B0C0E',
+                    }}
+                  >
+                    SOBHINDRA BUDHATHOKI
+                  </div>
                 </div>
               </div>
             </div>
@@ -766,7 +772,7 @@ const Slide02Instructor: Page = () => {
         </MorphElement>
 
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
-          <div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 22 }}>
             <h2
               style={{
                 fontFamily: 'var(--osd-font-display)',
@@ -782,6 +788,42 @@ const Slide02Instructor: Page = () => {
                 instructor
               </Highlight>
             </h2>
+
+            <div style={{ marginTop: 18 }}>
+              <div
+                style={{
+                  fontFamily: 'var(--osd-font-display)',
+                  fontSize: 40,
+                  fontWeight: 700,
+                  letterSpacing: '-0.025em',
+                  color: '#0B0C0E',
+                  lineHeight: 1.15,
+                }}
+              >
+                Full-Stack Developer with Applied AI
+              </div>
+              <p
+                style={{
+                  fontSize: 22,
+                  color: C.muted,
+                  lineHeight: 1.5,
+                  margin: '14px 0 22px',
+                  maxWidth: 940,
+                }}
+              >
+                Full-Stack Developer at Mystic Code &amp; Instructor at Mystic Academy, building
+                and teaching production-grade web applications with React, Node.js, and Agentic AI
+                integrations.
+              </p>
+              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
+                <Pill bg={C.mist} color="#374151">
+                  Full-Stack Developer @ Mystic Code
+                </Pill>
+                <Pill bg={C.mist} color="#374151">
+                  Instructor @ Mystic Academy
+                </Pill>
+              </div>
+            </div>
           </div>
 
           <div
@@ -790,7 +832,7 @@ const Slide02Instructor: Page = () => {
               display: 'grid',
               gridTemplateColumns: '1fr 1fr 1fr',
               gap: 20,
-              height: 440,
+              height: 400,
             }}
           >
             <Steps>
