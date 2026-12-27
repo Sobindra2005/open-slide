@@ -11,13 +11,47 @@ import {
 } from '@open-slide/core';
 import { useEffect, useState } from 'react';
 import aiCore from './assets/ai-core-monochrome.jpg';
+import block1b from './assets/blocks/1-another.png';
+import block1a from './assets/blocks/1.png';
+import block2 from './assets/blocks/2.png';
+import block3 from './assets/blocks/3.png';
 import carBw from './assets/car-bw.jpg';
+import demoCover from './assets/demo/image.png';
 import instructorBw from './assets/instructor-bw.jpg';
-import laptopBw from './assets/laptop-bw.jpg';
-import limeWave from './assets/lime-organic-wave.jpg';
 import limeHero from './assets/lime-spheres-hero.jpg';
 import obsidianWave from './assets/obsidian-silk-wave.jpg';
+import roadmap1 from './assets/roadmap/1.png';
+import roadmap2 from './assets/roadmap/2.png';
+import roadmap3 from './assets/roadmap/3.png';
 import studentsBw from './assets/students-bw.jpg';
+
+const DEMO_VIDEOS = [
+  {
+    num: '01',
+    label: '1. Home & Storefront',
+    src: new URL('./assets/demo/1.home.mp4', import.meta.url).href,
+  },
+  {
+    num: '02',
+    label: '2. Live Search & Filters',
+    src: new URL('./assets/demo/2.search.mp4', import.meta.url).href,
+  },
+  {
+    num: '03',
+    label: '3. Product Details',
+    src: new URL('./assets/demo/3.details.mp4', import.meta.url).href,
+  },
+  {
+    num: '04',
+    label: '4. Interactive Cart',
+    src: new URL('./assets/demo/4.cart.mp4', import.meta.url).href,
+  },
+  {
+    num: '05',
+    label: '5. Autonomous AI Chatbot',
+    src: new URL('./assets/demo/5.chatbot.mp4', import.meta.url).href,
+  },
+] as const;
 
 const FONT_HREF =
   'https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&display=swap';
@@ -57,6 +91,10 @@ const MOTION_CSS = `
 @keyframes rab-pulse {
   0%, 100% { opacity: 0.45; transform: scale(0.95); }
   50%      { opacity: 0.9;  transform: scale(1.06); }
+}
+@keyframes rab-zoom-in {
+  from { opacity: 0; transform: scale(0.92); }
+  to   { opacity: 1; transform: scale(1); }
 }
 .rab-deck [data-osd-step] {
   transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 380ms cubic-bezier(0.22, 1, 0.36, 1) !important;
@@ -1007,118 +1045,265 @@ const Slide04TraditionalSoftware: Page = () => {
     >
       <TopNav section="THE WHY" />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 18 }}>
-        <h2
-          style={{
-            fontFamily: 'var(--osd-font-display)',
-            fontSize: 64,
-            fontWeight: 500,
-            lineHeight: 1.12,
-            letterSpacing: '-0.03em',
-            margin: 0,
-          }}
-        >
-          <TextGenerate text="Traditional software" active={animate} />
-          <Highlight active={animate} delayMs={220}>
-            before
-          </Highlight>
-        </h2>
-        <Pill bg={C.mist} color="#0B0C0E">
-          Rigid if / else Paths
-        </Pill>
+      <div style={{ marginTop: 18 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18, flexWrap: 'wrap' }}>
+          <h2
+            style={{
+              fontFamily: 'var(--osd-font-display)',
+              fontSize: 60,
+              fontWeight: 600,
+              lineHeight: 1.1,
+              letterSpacing: '-0.03em',
+              margin: 0,
+            }}
+          >
+            <TextGenerate text="Traditional Applications: Predefined Workflows" active={animate} />
+          </h2>
+          <span
+            style={{
+              background: C.highlight,
+              color: '#3B3486',
+              padding: '10px 22px',
+              borderRadius: 14,
+              fontSize: 22,
+              fontWeight: 600,
+            }}
+          >
+            Deterministic States
+          </span>
+        </div>
       </div>
 
-      <MorphElement id="flow-hero-card">
+      <div
+        style={{ flex: 1, marginTop: 28, background: '#F5F6F8', borderRadius: 34, padding: '42px 46px', display: 'grid', gridTemplateColumns: '1fr 74px 1.12fr 74px 1fr', alignItems: 'center', boxSizing: 'border-box', minWidth: '0px', minHeight: '0px', maxWidth: 'none', maxHeight: 'none', flexShrink: '0', flexGrow: '0', flexBasis: 'auto', width: '1760px', height: '788.51px', translate: '0px 0px' }}
+      >
         <div
           style={{
-            background: C.mist,
-            borderRadius: 30,
-            padding: '42px 44px',
+            height: '100%',
+            background: '#FFFFFF',
+            borderRadius: 26,
+            border: '1px solid #E5E7EB',
+            padding: '38px 34px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            textAlign: 'center',
+            boxSizing: 'border-box',
+            boxShadow: '0 8px 24px rgba(11,12,14,0.03)',
           }}
         >
-          <svg viewBox="0 0 1640 210" style={{ width: '100%', height: 210 }}>
-            <rect x="20" y="40" width="380" height="130" rx="24" fill="#FFFFFF" stroke="#E5E7EB" strokeWidth="2" />
-            <text x="210" y="102" textAnchor="middle" fill="#0B0C0E" fontSize="26" fontWeight="600">
-              User Input
-            </text>
-            <text x="210" y="136" textAnchor="middle" fill="#5E626A" fontSize="19">
-              Menu option only
-            </text>
-
-            <line x1="400" y1="105" x2="570" y2="105" stroke="#0B0C0E" strokeWidth="3" />
-            <polygon points="570,97 588,105 570,113" fill="#0B0C0E" />
-
-            <rect x="590" y="40" width="460" height="130" rx="24" fill="#0B0C0E" />
-            <text x="820" y="102" textAnchor="middle" fill="#C7F938" fontSize="26" fontWeight="600" fontFamily="JetBrains Mono, monospace">
-              Fixed if / else Rules
-            </text>
-            <text x="820" y="136" textAnchor="middle" fill="#9CA3AF" fontSize="19">
-              Zero reasoning
-            </text>
-
-            <line x1="1050" y1="105" x2="1220" y2="105" stroke="#0B0C0E" strokeWidth="3" />
-            <polygon points="1220,97 1238,105 1220,113" fill="#0B0C0E" />
-
-            <rect x="1240" y="40" width="380" height="130" rx="24" fill="#FFFFFF" stroke="#FCA5A5" strokeWidth="2.5" />
-            <text x="1430" y="102" textAnchor="middle" fill="#0B0C0E" fontSize="26" fontWeight="600">
-              Predefined Output
-            </text>
-            <text x="1430" y="136" textAnchor="middle" fill="#EF4444" fontSize="19" fontWeight="600">
-              ✕ Breaks off-script
-            </text>
-          </svg>
-        </div>
-      </MorphElement>
-
-      <Steps>
-        <Step duration={240}>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 24 }}>
+          <div>
+            <div style={{ fontSize: 30, fontWeight: 600, color: '#0B0C0E' }}>Scenario / Input</div>
             <div
               style={{
-                background: C.obsidian,
-                color: '#FFFFFF',
-                borderRadius: 26,
-                padding: '26px 32px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
+                display: 'inline-block',
+                marginTop: 14,
+                background: '#EEF1F5',
+                color: '#4B5563',
+                padding: '7px 18px',
+                borderRadius: 999,
+                fontSize: 17,
+                fontWeight: 600,
               }}
             >
-              <span style={{ fontFamily: C.mono, fontSize: 21 }}>
-                &quot;Press 1: Orders · Press 2: Refunds&quot;
-              </span>
-              <Pill bg="#1D2026" color="#C7F938">
-                Menu Bot
-              </Pill>
-            </div>
-
-            <div
-              style={{
-                background: '#FEF2F2',
-                border: '1px solid #FECACA',
-                borderRadius: 26,
-                padding: '26px 32px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <span style={{ fontSize: 21, fontWeight: 500 }}>
-                &quot;Order #402 arrived damaged...&quot;
-              </span>
-              <Pill bg="#EF4444" color="#FFFFFF">
-                ✕ Error
-              </Pill>
+              Unstructured Context
             </div>
           </div>
-        </Step>
-      </Steps>
+
+          <div
+            style={{
+              background: '#F9FAFB',
+              border: '1px solid #E5E7EB',
+              borderRadius: 16,
+              padding: '22px 24px',
+              fontSize: 21,
+              fontWeight: 500,
+              lineHeight: 1.42,
+              color: '#1F2937',
+              width: '100%',
+              boxSizing: 'border-box',
+            }}
+          >
+            &quot;Order #402 arrived damaged, can I get a replacement or refund?&quot;
+          </div>
+
+          <p style={{ fontSize: 20, color: C.muted, lineHeight: 1.42, margin: 0 }}>
+            Real-world user scenarios are contextual, nuanced, and unmapped.
+          </p>
+        </div>
+
+        <svg viewBox="0 0 74 40" style={{ width: '100%', height: 40 }}>
+          <line x1="6" y1="20" x2="58" y2="20" stroke="#0B0C0E" strokeWidth="2.5" />
+          <polygon points="56,12 70,20 56,28" fill="#0B0C0E" />
+        </svg>
+
+        <div
+          style={{
+            height: '100%',
+            background: '#0B0C0E',
+            color: '#FFFFFF',
+            borderRadius: 26,
+            padding: '38px 34px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            textAlign: 'center',
+            boxSizing: 'border-box',
+            boxShadow: '0 20px 44px rgba(11,12,14,0.16)',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 30, fontWeight: 600 }}>Predefined State Machine</div>
+            <div
+              style={{
+                display: 'inline-block',
+                marginTop: 14,
+                background: 'var(--osd-accent)',
+                color: '#0B0C0E',
+                padding: '7px 20px',
+                borderRadius: 999,
+                fontSize: 17,
+                fontWeight: 700,
+              }}
+            >
+              Fixed If / Else Branching
+            </div>
+          </div>
+
+          <div style={{ width: '100%' }}>
+            <div style={{ fontSize: 19, color: '#9CA3AF', marginBottom: 16 }}>
+              Rigid rule-based logic
+            </div>
+            <svg viewBox="0 0 460 116" style={{ width: '100%', height: 112 }}>
+              <rect x="4" y="34" width="112" height="44" rx="10" fill="#171A1F" stroke="#2D323B" />
+              <text x="60" y="61" textAnchor="middle" fill="#D1D5DB" fontSize="14" fontWeight="500">
+                User Input
+              </text>
+              <line x1="116" y1="56" x2="146" y2="56" stroke="#6B7280" strokeWidth="1.8" />
+              <polygon points="144,51 153,56 144,61" fill="#6B7280" />
+
+              <rect x="154" y="34" width="166" height="44" rx="10" fill="#171A1F" stroke="#2D323B" />
+              <text x="237" y="61" textAnchor="middle" fill="#E5E7EB" fontSize="14" fontWeight="500">
+                Evaluates Fixed Rules
+              </text>
+
+              <path d="M 320 56 C 336 56, 336 28, 354 28" fill="none" stroke="#6B7280" strokeWidth="1.8" />
+              <path d="M 320 56 C 336 56, 336 84, 354 84" fill="none" stroke="#6B7280" strokeWidth="1.8" />
+
+              <rect x="356" y="8" width="98" height="40" rx="10" fill="#171A1F" stroke="#2D323B" />
+              <text x="405" y="33" textAnchor="middle" fill="#D1D5DB" fontSize="14">
+                Option 1
+              </text>
+              <rect x="356" y="64" width="98" height="40" rx="10" fill="#171A1F" stroke="#2D323B" />
+              <text x="405" y="89" textAnchor="middle" fill="#D1D5DB" fontSize="14">
+                Option 2
+              </text>
+            </svg>
+            <div style={{ fontSize: 19, color: '#9CA3AF', marginTop: 14 }}>
+              Executes pre-programmed pathways only
+            </div>
+          </div>
+
+          <div
+            style={{
+              width: '100%',
+              background: 'rgba(245, 158, 11, 0.14)',
+              border: '1px solid rgba(245, 158, 11, 0.34)',
+              color: '#FBBF24',
+              borderRadius: 12,
+              padding: '11px 16px',
+              fontSize: 16,
+              fontWeight: 600,
+            }}
+          >
+            ⚠ No scenario analysis • Unable to reason on context
+          </div>
+        </div>
+
+        <svg viewBox="0 0 74 40" style={{ width: '100%', height: 40 }}>
+          <line x1="6" y1="20" x2="58" y2="20" stroke="#0B0C0E" strokeWidth="2.5" />
+          <polygon points="56,12 70,20 56,28" fill="#0B0C0E" />
+        </svg>
+
+        <div
+          style={{
+            height: '100%',
+            background: '#FFFFFF',
+            borderRadius: 26,
+            border: '2px solid #FBCACA',
+            padding: '38px 34px',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            textAlign: 'center',
+            boxSizing: 'border-box',
+          }}
+        >
+          <div>
+            <div style={{ fontSize: 30, fontWeight: 600, color: '#0B0C0E' }}>Predefined Output</div>
+            <div
+              style={{
+                display: 'inline-block',
+                marginTop: 14,
+                background: '#FEE2E2',
+                color: '#B91C1C',
+                padding: '7px 18px',
+                borderRadius: 999,
+                fontSize: 17,
+                fontWeight: 600,
+              }}
+            >
+              Static / Fallback State
+            </div>
+          </div>
+
+          <p style={{ fontSize: 20, color: C.muted, lineHeight: 1.42, margin: 0 }}>
+            Requires user input to match mapped states exactly.
+          </p>
+
+          <div
+            style={{
+              background: '#F9FAFB',
+              border: '1px solid #E5E7EB',
+              borderRadius: 16,
+              padding: '20px 22px',
+              fontSize: 20,
+              fontWeight: 500,
+              lineHeight: 1.4,
+              color: '#374151',
+              width: '100%',
+              boxSizing: 'border-box',
+            }}
+          >
+            Reverts to fallback menu or generic response
+          </div>
+
+          <div
+            style={{
+              width: '100%',
+              background: '#FEE2E2',
+              color: '#B91C1C',
+              borderRadius: 12,
+              padding: '11px 16px',
+              fontSize: 16,
+              fontWeight: 600,
+            }}
+          >
+            ⓘ Unable to adapt to unmapped scenario
+          </div>
+        </div>
+      </div>
     </div>
   );
 };
 
 const Slide05AgenticSoftware: Page = () => {
   const animate = useIsActivePage();
+  const [completed, setCompleted] = useState(false);
+  const isDone = !animate || completed;
 
   return (
     <div
@@ -1129,7 +1314,7 @@ const Slide05AgenticSoftware: Page = () => {
         background: C.obsidian,
         color: '#FFFFFF',
         fontFamily: 'var(--osd-font-body)',
-        padding: '44px 80px 56px',
+        padding: '44px 80px 52px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -1138,7 +1323,7 @@ const Slide05AgenticSoftware: Page = () => {
     >
       <TopNav section="THE WHY" dark />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 18 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 14 }}>
         <h2
           style={{
             fontFamily: 'var(--osd-font-display)',
@@ -1154,138 +1339,338 @@ const Slide05AgenticSoftware: Page = () => {
             now
           </Highlight>
         </h2>
-        <Pill bg="#C7F938" color="#0B0C0E">
-          Analyze → Tools → Decide → Act
-        </Pill>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <Pill bg="#C7F938" color="#0B0C0E">
+            Analyze → Tools → Decide → Act
+          </Pill>
+        </div>
       </div>
 
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: '0.9fr 1.1fr',
+          gridTemplateColumns: '0.78fr 1.22fr',
           gap: 32,
           flex: 1,
-          marginTop: 28,
+          marginTop: 24,
           alignItems: 'center',
         }}
       >
-        <MorphElement id="flow-hero-card">
-          <div
-            style={{
-              height: 590,
-              background: C.charcoal,
-              border: `1px solid ${C.charcoalBorder}`,
-              borderRadius: 30,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              padding: 24,
-              boxSizing: 'border-box',
-            }}
-          >
-            <svg viewBox="0 0 560 520" style={{ width: '100%', height: '100%' }}>
-              <circle cx="280" cy="260" r="162" fill="none" stroke="#252932" strokeWidth="3" />
-              <circle
-                cx="280"
-                cy="260"
-                r="162"
-                fill="none"
-                stroke="#C7F938"
-                strokeWidth="4"
-                strokeLinecap="round"
-                strokeDasharray="88 168"
-                style={{ animation: animate ? 'rab-beam-flow 2.4s linear infinite' : undefined }}
-              />
-              <circle cx="280" cy="260" r="64" fill="#0B0C0E" stroke="#C7F938" strokeWidth="2" />
-              <text x="280" y="258" textAnchor="middle" fill="#C7F938" fontSize="18" fontWeight="700">
-                AGENT
-              </text>
-              <text x="280" y="280" textAnchor="middle" fill="#FFFFFF" fontSize="16" fontWeight="600">
-                LOOP
-              </text>
-
-              <rect x="190" y="42" width="180" height="62" rx="31" fill="#C7F938" />
-              <text x="280" y="80" textAnchor="middle" fill="#0B0C0E" fontSize="19" fontWeight="700">
-                1. Analyze
-              </text>
-
-              <rect x="368" y="229" width="180" height="62" rx="31" fill="#FFFFFF" />
-              <text x="458" y="267" textAnchor="middle" fill="#0B0C0E" fontSize="19" fontWeight="700">
-                2. Tools
-              </text>
-
-              <rect x="190" y="416" width="180" height="62" rx="31" fill="#1E2229" stroke="#C7F938" strokeWidth="2" />
-              <text x="280" y="454" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="700">
-                3. Decide
-              </text>
-
-              <rect x="12" y="229" width="180" height="62" rx="31" fill="#EAE8F9" />
-              <text x="102" y="267" textAnchor="middle" fill="#0B0C0E" fontSize="19" fontWeight="700">
-                4. Act
-              </text>
-            </svg>
-          </div>
-        </MorphElement>
-
         <div
           style={{
-            height: 590,
+            height: 640,
+            background: '#101216',
+            border: `1px solid ${C.charcoalBorder}`,
+            borderRadius: 30,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            padding: 20,
+            boxSizing: 'border-box',
+          }}
+        >
+          <svg viewBox="0 0 560 520" style={{ width: '100%', height: '100%' }}>
+            <circle cx="280" cy="260" r="162" fill="none" stroke="#252932" strokeWidth="3" />
+            <circle
+              cx="280"
+              cy="260"
+              r="162"
+              fill="none"
+              stroke="#C7F938"
+              strokeWidth="4"
+              strokeLinecap="round"
+              strokeDasharray="88 168"
+              style={{ animation: animate ? 'rab-beam-flow 2.2s linear infinite' : undefined }}
+            />
+            <circle cx="280" cy="260" r="64" fill="#0B0C0E" stroke="#C7F938" strokeWidth="2" />
+            <text x="280" y="256" textAnchor="middle" fill="#C7F938" fontSize="18" fontWeight="700">
+              AGENT
+            </text>
+            <text x="280" y="279" textAnchor="middle" fill="#FFFFFF" fontSize="16" fontWeight="600">
+              LOOP
+            </text>
+
+            <rect x="190" y="42" width="180" height="62" rx="31" fill="#C7F938" />
+            <text x="280" y="80" textAnchor="middle" fill="#0B0C0E" fontSize="19" fontWeight="700">
+              1. Analyze
+            </text>
+
+            <rect x="368" y="229" width="180" height="62" rx="31" fill="#FFFFFF" />
+            <text x="458" y="267" textAnchor="middle" fill="#0B0C0E" fontSize="19" fontWeight="700">
+              2. Tools
+            </text>
+
+            <rect x="190" y="416" width="180" height="62" rx="31" fill="#1E2229" stroke="#C7F938" strokeWidth="2" />
+            <text x="280" y="454" textAnchor="middle" fill="#FFFFFF" fontSize="19" fontWeight="700">
+              3. Decide
+            </text>
+
+            {!isDone && (
+              <rect
+                x="4"
+                y="221"
+                width="196"
+                height="78"
+                rx="39"
+                fill="rgba(199,249,56,0.22)"
+                stroke="rgba(199,249,56,0.55)"
+                strokeWidth="2"
+              />
+            )}
+            <rect
+              x="12"
+              y="229"
+              width="180"
+              height="62"
+              rx="31"
+              fill={isDone ? '#EAE8F9' : '#C7F938'}
+            />
+            <text x="102" y="267" textAnchor="middle" fill="#0B0C0E" fontSize="19" fontWeight="700">
+              4. Act
+            </text>
+          </svg>
+        </div>
+
+        <div
+          onClick={() => setCompleted((c) => !c)}
+          style={{
+            height: 640,
             background: '#FFFFFF',
             color: '#0B0C0E',
             borderRadius: 30,
-            padding: '34px 38px',
+            padding: '26px 32px',
             display: 'flex',
             flexDirection: 'column',
             justifyContent: 'space-between',
             boxSizing: 'border-box',
+            cursor: 'pointer',
           }}
         >
-          <div>
-            <Pill bg="#0B0C0E" color="#C7F938">
-              E-Commerce Support Agent
-            </Pill>
-            <div
-              style={{
-                background: C.mist,
-                borderRadius: 18,
-                padding: '16px 20px',
-                fontSize: 21,
-                fontWeight: 600,
-                marginTop: 14,
-              }}
-            >
-              &quot;Order #402 arrived damaged — swap for Medium?&quot;
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              paddingBottom: 16,
+              borderBottom: '1px solid #F1F3F5',
+            }}
+          >
+            <div style={{ fontSize: 22, fontWeight: 700 }}>E-Commerce Support Agent</div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 7, fontSize: 16, fontWeight: 600, color: '#15803D' }}>
+                <span style={{ width: 9, height: 9, borderRadius: 999, background: '#22C55E' }} />
+                {isDone ? 'Workflow Completed' : 'Workflow Active'}
+              </span>
+              <span
+                style={{
+                  padding: '6px 14px',
+                  borderRadius: 999,
+                  background: '#F3F4F6',
+                  fontSize: 15,
+                  fontWeight: 600,
+                  color: '#374151',
+                }}
+              >
+                {isDone ? 'Agentic Loop ✓' : 'Click to Finish →'}
+              </span>
             </div>
           </div>
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            <Steps>
-              <Step duration={220}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 20px', borderRadius: 16, background: C.mist, fontSize: 20, fontWeight: 500 }}>
-                  <span>1. Order DB (#402)</span>
-                  <span style={{ fontFamily: C.mono, fontWeight: 600 }}>✓ Verified</span>
-                </div>
-              </Step>
-              <Step duration={220}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 20px', borderRadius: 16, background: C.mist, fontSize: 20, fontWeight: 500 }}>
-                  <span>2. Medium Stock</span>
-                  <span style={{ fontFamily: C.mono, fontWeight: 600 }}>✓ 14 Ready</span>
-                </div>
-              </Step>
-              <Step duration={220}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '14px 20px', borderRadius: 16, background: C.mist, fontSize: 20, fontWeight: 500 }}>
-                  <span>3. Return Policy</span>
-                  <span style={{ fontFamily: C.mono, fontWeight: 600 }}>✓ Eligible</span>
-                </div>
-              </Step>
-              <Step duration={220}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', padding: '16px 20px', borderRadius: 16, background: 'var(--osd-accent)', fontSize: 20, fontWeight: 700 }}>
-                  <span>4. Swaps — or Escalates to Human</span>
-                  <span>Done ↗</span>
-                </div>
-              </Step>
-            </Steps>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 14 }}>
+            <div
+              style={{
+                width: 42,
+                height: 42,
+                borderRadius: 999,
+                background: '#0B0C0E',
+                color: '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 18,
+                fontWeight: 700,
+                flexShrink: 0,
+              }}
+            >
+              U
+            </div>
+            <div
+              style={{
+                background: '#F3F4F6',
+                borderRadius: 16,
+                padding: '12px 20px',
+                fontSize: 19,
+                fontWeight: 500,
+              }}
+            >
+              Order #402 arrived damaged — swap for Medium?
+            </div>
           </div>
+
+          <div
+            style={{
+              background: '#F9FAFB',
+              border: '1px solid #E5E7EB',
+              borderRadius: 20,
+              padding: '18px 24px',
+              margin: '14px 0',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+              fontFamily: C.mono,
+              fontSize: 15,
+            }}
+          >
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                paddingBottom: 10,
+                borderBottom: '1px solid #E5E7EB',
+                fontFamily: 'var(--osd-font-body)',
+              }}
+            >
+              <span style={{ fontSize: 14, fontWeight: 700, letterSpacing: '0.08em', color: C.muted }}>
+                WORKFLOW EXECUTION
+              </span>
+              <span
+                style={{
+                  padding: '5px 14px',
+                  borderRadius: 999,
+                  background: isDone ? '#DCFCE7' : 'var(--osd-accent)',
+                  color: isDone ? '#15803D' : '#0B0C0E',
+                  fontSize: 14,
+                  fontWeight: 700,
+                }}
+              >
+                {isDone ? '✓ Completed in 1.4s' : 'Processing Act step'}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>
+                <strong>1. Analyze</strong> → Intent: Swap damaged item (#402) for Medium
+              </span>
+              <span style={{ color: '#15803D', fontWeight: 600 }}>✓ Verified</span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>
+                <strong>2. Tools</strong> · Order DB (#402)
+              </span>
+              <span style={{ color: '#15803D' }}>Verified purchase ✓</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: 96 }}>
+              <span>· Medium Stock</span>
+              <span style={{ color: '#15803D' }}>14 Available ✓</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: 96 }}>
+              <span>· Return Policy</span>
+              <span style={{ color: '#15803D' }}>Damage eligible ✓</span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>
+                <strong>3. Decide</strong> → Action approved: Exchange Order #402 for Medium
+              </span>
+              <span style={{ color: '#15803D', fontWeight: 600 }}>✓ Approved</span>
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+              <span>
+                <strong>4. Act</strong> · Create replacement order #402-B
+              </span>
+              <span style={{ color: '#15803D' }}>Created ✓</span>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', paddingLeft: 76 }}>
+              <span>· Send response message</span>
+              <span style={{ color: isDone ? '#15803D' : '#6B7280', fontWeight: 600 }}>
+                {isDone ? 'Sent ✓' : '◌ Drafting message...'}
+              </span>
+            </div>
+          </div>
+
+          {isDone ? (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', gap: 14 }}>
+                <div
+                  style={{
+                    width: 40,
+                    height: 40,
+                    borderRadius: 999,
+                    background: 'var(--osd-accent)',
+                    color: '#0B0C0E',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: 18,
+                    fontWeight: 700,
+                    flexShrink: 0,
+                  }}
+                >
+                  ✦
+                </div>
+                <div
+                  style={{
+                    background: '#F3F4F6',
+                    borderRadius: 16,
+                    padding: '12px 18px',
+                    fontSize: 17,
+                    lineHeight: 1.42,
+                    color: '#111827',
+                  }}
+                >
+                  I&apos;ve verified your order #402 and processed the exchange. A Medium size
+                  replacement (Order #402-B) has been created and is on its way to you!
+                </div>
+              </div>
+              <div
+                style={{
+                  border: '1px solid #E5E7EB',
+                  borderRadius: 14,
+                  padding: '10px 18px',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  color: '#9CA3AF',
+                  fontSize: 16,
+                }}
+              >
+                <span>Type a message or follow up...</span>
+                <span>➤</span>
+              </div>
+            </div>
+          ) : (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              <div
+                style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 999,
+                  background: '#F3F4F6',
+                  color: '#6B7280',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 18,
+                  fontWeight: 700,
+                }}
+              >
+                •••
+              </div>
+              <div
+                style={{
+                  background: '#F3F4F6',
+                  borderRadius: 16,
+                  padding: '14px 20px',
+                  fontSize: 18,
+                  color: '#4B5563',
+                }}
+              >
+                Agent is typing response... [Creating confirmation message]
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
@@ -1913,6 +2298,292 @@ const Slide09AgenticLayer: Page = () => {
 
 const Slide10CapstoneShowcase: Page = () => {
   const animate = useIsActivePage();
+  const [videoIdx, setVideoIdx] = useState<number | null>(null);
+
+  const openDemo = () => setVideoIdx(0);
+  const nextVideo = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setVideoIdx((curr) => (curr === null ? 0 : (curr + 1) % DEMO_VIDEOS.length));
+  };
+  const prevVideo = (e?: React.MouseEvent) => {
+    e?.stopPropagation();
+    setVideoIdx((curr) =>
+      curr === null ? 0 : (curr - 1 + DEMO_VIDEOS.length) % DEMO_VIDEOS.length,
+    );
+  };
+
+  return (
+    <div
+      className="rab-deck"
+      style={{
+        width: '100%',
+        height: '100%',
+        position: 'relative',
+        background: 'var(--osd-bg)',
+        color: 'var(--osd-text)',
+        fontFamily: 'var(--osd-font-body)',
+        padding: '44px 80px 52px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        boxSizing: 'border-box',
+      }}
+    >
+      <TopNav section="CAPSTONE" />
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 18 }}>
+        <h2
+          style={{
+            fontFamily: 'var(--osd-font-display)',
+            fontSize: 60,
+            fontWeight: 500,
+            lineHeight: 1.12,
+            letterSpacing: '-0.03em',
+            margin: 0,
+          }}
+        >
+          <TextGenerate text="What you build by" active={animate} />
+          <Highlight active={animate} delayMs={210}>
+            Day 60
+          </Highlight>
+        </h2>
+
+        <div style={{ display: 'flex', gap: 10 }}>
+          <Pill bg={C.mist} color="#0B0C0E">React Storefront</Pill>
+          <Pill bg={C.mist} color="#0B0C0E">Express API</Pill>
+          <Pill bg="#0B0C0E" color="#C7F938">Autonomous Support Agent</Pill>
+        </div>
+      </div>
+
+      <div
+        onClick={openDemo}
+        style={{
+          height: 676,
+          marginTop: 22,
+          borderRadius: 30,
+          background: C.mist,
+          border: `1.5px solid ${C.border}`,
+          overflow: 'hidden',
+          display: 'flex',
+          flexDirection: 'column',
+          cursor: 'pointer',
+          boxShadow: '0 22px 54px rgba(11,12,14,0.08)',
+        }}
+      >
+        <div
+          style={{
+            height: 48,
+            background: '#FFFFFF',
+            borderBottom: `1px solid ${C.border}`,
+            padding: '0 24px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+          }}
+        >
+          <div style={{ display: 'flex', gap: 8 }}>
+            <span style={{ width: 12, height: 12, borderRadius: 999, background: '#E5E7EB' }} />
+            <span style={{ width: 12, height: 12, borderRadius: 999, background: '#E5E7EB' }} />
+            <span style={{ width: 12, height: 12, borderRadius: 999, background: '#0B0C0E' }} />
+          </div>
+          <span style={{ fontFamily: C.mono, fontSize: 14, color: C.muted }}>
+            vogue-storefront.app · Click to launch interactive demo
+          </span>
+          <Pill bg="#C7F938" color="#0B0C0E">5 Demo Clips ▶</Pill>
+        </div>
+
+        <div style={{ flex: 1, position: 'relative', overflow: 'hidden', background: '#0B0C0E' }}>
+          <img
+            src={demoCover}
+            alt="VOGUE E-Commerce Storefront Capstone"
+            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+          />
+          <div
+            style={{
+              position: 'absolute',
+              inset: 0,
+              background:
+                'linear-gradient(180deg, rgba(11,12,14,0.02) 55%, rgba(11,12,14,0.68) 100%)',
+              display: 'flex',
+              alignItems: 'flex-end',
+              justifyContent: 'space-between',
+              padding: '28px 34px',
+            }}
+          >
+            <div style={{ display: 'flex', gap: 10 }}>
+              <Pill bg="rgba(255,255,255,0.92)" color="#0B0C0E">1. Home</Pill>
+              <Pill bg="rgba(255,255,255,0.92)" color="#0B0C0E">2. Search</Pill>
+              <Pill bg="rgba(255,255,255,0.92)" color="#0B0C0E">3. Details</Pill>
+              <Pill bg="rgba(255,255,255,0.92)" color="#0B0C0E">4. Cart</Pill>
+              <Pill bg="#C7F938" color="#0B0C0E">5. AI Chatbot</Pill>
+            </div>
+            <div
+              style={{
+                background: '#0B0C0E',
+                color: '#FFFFFF',
+                padding: '14px 28px',
+                borderRadius: 999,
+                fontSize: 19,
+                fontWeight: 600,
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 12,
+                boxShadow: '0 14px 32px rgba(0,0,0,0.28)',
+              }}
+            >
+              <span>Click to Zoom &amp; Play Demo</span>
+              <span style={{ color: '#C7F938' }}>▶</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {videoIdx !== null && (
+        <div
+          style={{
+            position: 'absolute',
+            inset: 28,
+            zIndex: 30,
+            borderRadius: 30,
+            background: '#08090A',
+            border: '2px solid #262A32',
+            boxShadow: '0 32px 96px rgba(0,0,0,0.65)',
+            overflow: 'hidden',
+            display: 'flex',
+            flexDirection: 'column',
+            animation: `rab-zoom-in 320ms ${EASE_FLOW} both`,
+          }}
+        >
+          <div
+            style={{
+              height: 62,
+              padding: '0 26px',
+              background: '#111317',
+              borderBottom: '1px solid #23272F',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <Pill bg="#C7F938" color="#0B0C0E">
+                {DEMO_VIDEOS[videoIdx].num} / 05
+              </Pill>
+              <span style={{ color: '#FFFFFF', fontSize: 20, fontWeight: 600 }}>
+                {DEMO_VIDEOS[videoIdx].label}
+              </span>
+            </div>
+
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+              <button
+                type="button"
+                onClick={prevVideo}
+                style={{
+                  border: '1px solid #2E333D',
+                  background: '#1A1D24',
+                  color: '#FFFFFF',
+                  padding: '8px 18px',
+                  borderRadius: 999,
+                  fontSize: 15,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                ← Prev
+              </button>
+              <button
+                type="button"
+                onClick={nextVideo}
+                style={{
+                  border: 'none',
+                  background: '#C7F938',
+                  color: '#0B0C0E',
+                  padding: '8px 20px',
+                  borderRadius: 999,
+                  fontSize: 15,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                Next Clip →
+              </button>
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setVideoIdx(null);
+                }}
+                style={{
+                  border: '1px solid #2E333D',
+                  background: '#1A1D24',
+                  color: '#FFFFFF',
+                  width: 38,
+                  height: 38,
+                  borderRadius: 999,
+                  fontSize: 18,
+                  cursor: 'pointer',
+                }}
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+
+          <div style={{ flex: 1, position: 'relative', background: '#000000', minHeight: 0 }}>
+            <video
+              key={DEMO_VIDEOS[videoIdx].src}
+              src={DEMO_VIDEOS[videoIdx].src}
+              autoPlay
+              controls
+              playsInline
+              style={{ width: '100%', height: '100%', objectFit: 'contain', display: 'block' }}
+            />
+            <div
+              onClick={nextVideo}
+              title="Click right side for next demo video"
+              style={{
+                position: 'absolute',
+                top: 0,
+                right: 0,
+                bottom: 68,
+                width: '22%',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                paddingRight: 28,
+                background: 'linear-gradient(90deg, transparent 0%, rgba(8,9,10,0.45) 100%)',
+              }}
+            >
+              <div
+                style={{
+                  background: 'rgba(11,12,14,0.85)',
+                  border: '1.5px solid #C7F938',
+                  color: '#C7F938',
+                  width: 56,
+                  height: 56,
+                  borderRadius: 999,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  fontSize: 26,
+                  fontWeight: 700,
+                }}
+              >
+                →
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+const Slide11LearningByBuilding: Page = () => {
+  const animate = useIsActivePage();
 
   return (
     <div
@@ -1932,252 +2603,163 @@ const Slide10CapstoneShowcase: Page = () => {
     >
       <TopNav section="CAPSTONE" />
 
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 18 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 16 }}>
         <h2
           style={{
             fontFamily: 'var(--osd-font-display)',
-            fontSize: 62,
+            fontSize: 60,
             fontWeight: 500,
             lineHeight: 1.12,
             letterSpacing: '-0.03em',
             margin: 0,
           }}
         >
-          <TextGenerate text="What you build by" active={animate} />
-          <Highlight active={animate} delayMs={210}>
-            Day 60
-          </Highlight>
+          <TextGenerate text="Building" active={animate} />
+          <Highlight active={animate} delayMs={160}>
+            block by block
+          </Highlight>{' '}
+          <TextGenerate text="as we learn" active={animate} startDelayMs={200} />
         </h2>
-
-        <div style={{ display: 'flex', gap: 10 }}>
-          <Pill bg={C.mist} color="#0B0C0E">
-            React Storefront
-          </Pill>
-          <Pill bg={C.mist} color="#0B0C0E">
-            Express API
-          </Pill>
-          <Pill bg="#0B0C0E" color="#C7F938">
-            Support Agent
-          </Pill>
-        </div>
-      </div>
-
-      <MorphElement id="flow-hero-card">
-        <div
-          style={{
-            height: 670,
-            marginTop: 22,
-            borderRadius: 32,
-            background: C.mist,
-            border: `1px solid ${C.border}`,
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              height: '100%',
-              borderRadius: 32,
-              overflow: 'hidden',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div
-              style={{
-                height: 50,
-                background: '#FFFFFF',
-                borderBottom: `1px solid ${C.border}`,
-                padding: '0 24px',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-              }}
-            >
-              <div style={{ display: 'flex', gap: 8 }}>
-                <span style={{ width: 12, height: 12, borderRadius: 999, background: '#E5E7EB' }} />
-                <span style={{ width: 12, height: 12, borderRadius: 999, background: '#E5E7EB' }} />
-                <span style={{ width: 12, height: 12, borderRadius: 999, background: '#0B0C0E' }} />
-              </div>
-              <span style={{ fontFamily: C.mono, fontSize: 14, color: C.muted }}>
-                capstone-store.app · 60s Live Demo
-              </span>
-              <Pill bg="#C7F938" color="#0B0C0E">
-                Live Preview
-              </Pill>
-            </div>
-
-            <div style={{ flex: 1, display: 'grid', gridTemplateColumns: '1.15fr 0.85fr', minHeight: 0 }}>
-              <div style={{ position: 'relative', overflow: 'hidden' }}>
-                <img
-                  src={laptopBw}
-                  alt="Silver studio laptop running Capstone Storefront"
-                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
-                />
-                <div
-                  style={{
-                    position: 'absolute',
-                    bottom: 24,
-                    left: 24,
-                    background: 'rgba(255,255,255,0.95)',
-                    borderRadius: 20,
-                    padding: '16px 22px',
-                    boxShadow: '0 12px 32px rgba(0,0,0,0.10)',
-                  }}
-                >
-                  <div style={{ fontSize: 13, fontWeight: 700, color: C.muted }}>
-                    STOREFRONT + VIDEO SLOT
-                  </div>
-                  <div style={{ fontSize: 20, fontWeight: 700, marginTop: 2 }}>
-                    Full E-Commerce SPA
-                  </div>
-                </div>
-              </div>
-
-              <div
-                style={{
-                  background: C.obsidian,
-                  color: '#FFFFFF',
-                  padding: '32px 34px',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Pill bg="#1E2228" color="#C7F938">
-                    Autonomous Agent
-                  </Pill>
-                  <CircleBadge bg="#C7F938" color="#0B0C0E" size={36}>
-                    ✓
-                  </CircleBadge>
-                </div>
-
-                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                  <div style={{ background: '#171A20', borderRadius: 18, padding: '16px 20px', fontSize: 19 }}>
-                    &quot;Is the Studio Hoodie in stock in Medium?&quot;
-                  </div>
-                  <div
-                    style={{
-                      background: 'var(--osd-accent)',
-                      color: '#0B0C0E',
-                      borderRadius: 18,
-                      padding: '16px 20px',
-                      fontSize: 19,
-                      fontWeight: 600,
-                    }}
-                  >
-                    &quot;Yes — 14 in stock. Free 30-day swaps included!&quot;
-                  </div>
-                  <div style={{ background: '#171A20', borderRadius: 18, padding: '14px 20px', fontSize: 17, color: C.mutedDark }}>
-                    Edge case detected → Clean handoff to human support
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </MorphElement>
-    </div>
-  );
-};
-
-const Slide11LearningByBuilding: Page = () => {
-  const animate = useIsActivePage();
-
-  return (
-    <div
-      className="rab-deck"
-      style={{
-        width: '100%',
-        height: '100%',
-        background: 'var(--osd-bg)',
-        color: 'var(--osd-text)',
-        fontFamily: 'var(--osd-font-body)',
-        padding: '44px 80px 56px',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        boxSizing: 'border-box',
-      }}
-    >
-      <TopNav section="CAPSTONE" />
-
-      <div style={{ marginTop: 18 }}>
-        <h2
-          style={{
-            fontFamily: 'var(--osd-font-display)',
-            fontSize: 64,
-            fontWeight: 500,
-            lineHeight: 1.12,
-            letterSpacing: '-0.03em',
-            margin: 0,
-          }}
-        >
-          <TextGenerate text="Learning by" active={animate} />
-          <Highlight active={animate} delayMs={180}>
-            building
-          </Highlight>
-        </h2>
-        <p style={{ fontSize: 23, color: C.muted, margin: '10px 0 0' }}>
-          Ship a working mini-project at every stage.
-        </p>
+        <Pill bg={C.mist} color="#0B0C0E">
+          Every Module Ships a Real Feature
+        </Pill>
       </div>
 
       <div
         className="rab-grid-steps"
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(4, 1fr)',
-          gap: 20,
+          gridTemplateColumns: '1.15fr 1fr 1fr',
+          gap: 22,
           flex: 1,
-          marginTop: 28,
-          alignItems: 'end',
+          marginTop: 24,
+          minHeight: 0,
         }}
       >
         <Steps>
-          <Step duration={230}>
-            <div style={{ height: 360, background: C.mist, borderRadius: 28, padding: 32, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' }}>
-              <Pill bg="#FFFFFF" color="#0B0C0E">01</Pill>
-              <div>
-                <div style={{ fontSize: 28, fontWeight: 600 }}>Mini-App 1</div>
-                <div style={{ fontSize: 20, color: C.muted, marginTop: 6 }}>JS &amp; Tailwind UI</div>
+          <Step duration={240}>
+            <div
+              style={{
+                height: '100%',
+                background: C.mist,
+                borderRadius: 28,
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 16,
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Pill bg="#0B0C0E" color="#C7F938">Block 01</Pill>
+                <span style={{ fontSize: 16, fontWeight: 600, color: C.muted }}>
+                  After Building UI with React
+                </span>
               </div>
-            </div>
-          </Step>
 
-          <Step duration={230}>
-            <div style={{ height: 440, background: C.mist, borderRadius: 28, padding: 32, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' }}>
-              <Pill bg="#FFFFFF" color="#0B0C0E">02</Pill>
-              <div>
-                <div style={{ fontSize: 28, fontWeight: 600 }}>Mini-App 2</div>
-                <div style={{ fontSize: 20, color: C.muted, marginTop: 6 }}>React SPA + APIs</div>
-              </div>
-            </div>
-          </Step>
-
-          <Step duration={230}>
-            <div style={{ height: 520, background: C.obsidian, color: '#FFFFFF', borderRadius: 28, padding: 32, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' }}>
-              <Pill bg="#1F232A" color="#C7F938">03</Pill>
-              <div>
-                <div style={{ fontSize: 28, fontWeight: 600 }}>Mini-App 3</div>
-                <div style={{ fontSize: 20, color: C.mutedDark, marginTop: 6 }}>Express + CLI Agent</div>
-              </div>
-            </div>
-          </Step>
-
-          <Step duration={250}>
-            <MorphElement id="flow-hero-card">
-              <div style={{ height: '100%', background: 'var(--osd-accent)', color: '#0B0C0E', borderRadius: 28, padding: 32, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', boxSizing: 'border-box' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <Pill bg="#0B0C0E" color="#C7F938">Day 60</Pill>
-                  <CircleBadge bg="#0B0C0E" color="#FFFFFF" size={38}>↗</CircleBadge>
+              <div style={{ flex: 1, display: 'grid', gridTemplateRows: '1fr 1fr', gap: 12, minHeight: 0 }}>
+                <div style={{ borderRadius: 16, overflow: 'hidden', border: `1px solid ${C.border}`, background: '#FFFFFF' }}>
+                  <img
+                    src={block1a}
+                    alt="Home Hero UI built with React"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
                 </div>
-                <div>
-                  <div style={{ fontSize: 30, fontWeight: 700 }}>E-Commerce AI</div>
-                  <div style={{ fontSize: 20, fontWeight: 500, marginTop: 6 }}>Full Capstone App</div>
+                <div style={{ borderRadius: 16, overflow: 'hidden', border: `1px solid ${C.border}`, background: '#FFFFFF' }}>
+                  <img
+                    src={block1b}
+                    alt="Product Detail UI built with React"
+                    style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  />
                 </div>
               </div>
-            </MorphElement>
+
+              <div>
+                <div style={{ fontSize: 24, fontWeight: 600 }}>Storefront &amp; Product UI</div>
+                <div style={{ fontSize: 17, color: C.muted, marginTop: 2 }}>
+                  Components, Props &amp; Tailwind CSS
+                </div>
+              </div>
+            </div>
+          </Step>
+
+          <Step duration={240}>
+            <div
+              style={{
+                height: '100%',
+                background: C.obsidian,
+                color: '#FFFFFF',
+                borderRadius: 28,
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 16,
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Pill bg="#1E2228" color="#C7F938">Block 02</Pill>
+                <span style={{ fontSize: 16, fontWeight: 600, color: C.mutedDark }}>
+                  After useState &amp; Hooks
+                </span>
+              </div>
+
+              <div style={{ flex: 1, borderRadius: 18, overflow: 'hidden', border: '1px solid #262A32', background: '#FFFFFF', minHeight: 0 }}>
+                <img
+                  src={block2}
+                  alt="Interactive Shopping Cart built with useState"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              </div>
+
+              <div>
+                <div style={{ fontSize: 24, fontWeight: 600 }}>Interactive Shopping Cart</div>
+                <div style={{ fontSize: 17, color: C.mutedDark, marginTop: 2 }}>
+                  Live quantity, totals &amp; state updates
+                </div>
+              </div>
+            </div>
+          </Step>
+
+          <Step duration={260}>
+            <div
+              style={{
+                height: '100%',
+                background: 'var(--osd-accent)',
+                color: '#0B0C0E',
+                borderRadius: 28,
+                padding: 24,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 16,
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Pill bg="#0B0C0E" color="#C7F938">Block 03</Pill>
+                <span style={{ fontSize: 16, fontWeight: 700, color: '#1A2405' }}>
+                  After APIs in React
+                </span>
+              </div>
+
+              <div style={{ flex: 1, borderRadius: 18, overflow: 'hidden', border: '1px solid rgba(11,12,14,0.14)', background: '#FFFFFF', minHeight: 0 }}>
+                <img
+                  src={block3}
+                  alt="Live Search and Filters connected to API"
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                />
+              </div>
+
+              <div>
+                <div style={{ fontSize: 24, fontWeight: 700 }}>Live Search &amp; Filters</div>
+                <div style={{ fontSize: 17, color: '#1A2405', fontWeight: 500, marginTop: 2 }}>
+                  Axios API fetch + dynamic filtering
+                </div>
+              </div>
+            </div>
           </Step>
         </Steps>
       </div>
@@ -2287,10 +2869,11 @@ const Slide13ThreePhaseRoadmap: Page = () => {
       style={{
         width: '100%',
         height: '100%',
-        background: 'var(--osd-bg)',
+        background:
+          'radial-gradient(circle at 92% 90%, rgba(199,249,56,0.22), transparent 34%), #FBFBFD',
         color: 'var(--osd-text)',
         fontFamily: 'var(--osd-font-body)',
-        padding: '44px 80px 56px',
+        padding: '44px 80px 44px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -2299,13 +2882,13 @@ const Slide13ThreePhaseRoadmap: Page = () => {
     >
       <TopNav section="ROADMAP" />
 
-      <div style={{ marginTop: 18, marginBottom: 28 }}>
+      <div style={{ marginTop: 12, marginBottom: 22 }}>
         <h2
           style={{
             fontFamily: 'var(--osd-font-display)',
-            fontSize: 64,
-            fontWeight: 500,
-            lineHeight: 1.12,
+            fontSize: 66,
+            fontWeight: 600,
+            lineHeight: 1.1,
             letterSpacing: '-0.03em',
             margin: 0,
           }}
@@ -2321,7 +2904,7 @@ const Slide13ThreePhaseRoadmap: Page = () => {
         className="rab-grid-steps"
         style={{
           display: 'grid',
-          gridTemplateColumns: '1fr 1fr 1.08fr',
+          gridTemplateColumns: '1fr 1fr 1fr',
           gap: 24,
           flex: 1,
           minHeight: 0,
@@ -2332,22 +2915,55 @@ const Slide13ThreePhaseRoadmap: Page = () => {
             <div
               style={{
                 height: '100%',
-                background: C.mist,
                 borderRadius: 30,
-                padding: 38,
+                overflow: 'hidden',
+                position: 'relative',
+                background: '#EEF0F5',
+                border: '1px solid #E5E7EB',
+                padding: '34px 36px 38px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 boxSizing: 'border-box',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <img
+                src={roadmap1}
+                alt=""
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(180deg, rgba(242,244,248,0.12) 0%, rgba(242,244,248,0.88) 72%, rgba(242,244,248,0.96) 100%)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <CircleBadge bg="#0B0C0E" color="#FFFFFF" size={44}>1</CircleBadge>
-                <Pill bg="#FFFFFF" color="#0B0C0E">Phase 01</Pill>
+                <Pill bg="rgba(255,255,255,0.88)" color="#0B0C0E">Phase 01</Pill>
               </div>
-              <div>
-                <h3 style={{ fontSize: 36, fontWeight: 600, margin: '0 0 10px' }}>Core JS &amp; Git</h3>
-                <p style={{ fontSize: 22, color: C.muted, margin: 0 }}>Arrays · Async · GitHub</p>
+              <div style={{ position: 'relative', zIndex: 2 }}>
+                <h3 style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.02em', margin: '0 0 14px' }}>
+                  Core JS &amp; Git
+                </h3>
+                <div style={{ marginBottom: 16 }}>
+                  <Pill bg="rgba(255,255,255,0.85)" color="#1F2937">
+                    ◈ Foundation · Structure
+                  </Pill>
+                </div>
+                <p style={{ fontSize: 21, color: '#4B5563', lineHeight: 1.42, margin: 0 }}>
+                  Learn the basics and set up your development workflow.
+                </p>
               </div>
             </div>
           </Step>
@@ -2356,67 +2972,141 @@ const Slide13ThreePhaseRoadmap: Page = () => {
             <div
               style={{
                 height: '100%',
+                borderRadius: 30,
+                overflow: 'hidden',
+                position: 'relative',
                 background: C.obsidian,
                 color: '#FFFFFF',
-                borderRadius: 30,
-                padding: 38,
+                padding: '34px 36px 38px',
                 display: 'flex',
                 flexDirection: 'column',
                 justifyContent: 'space-between',
                 boxSizing: 'border-box',
-                position: 'relative',
-                overflow: 'hidden',
               }}
             >
               <img
-                src={obsidianWave}
+                src={roadmap2}
                 alt=""
-                style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', opacity: 0.55, pointerEvents: 'none' }}
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(180deg, rgba(8,9,10,0.12) 0%, rgba(8,9,10,0.78) 72%, rgba(8,9,10,0.95) 100%)',
+                  pointerEvents: 'none',
+                }}
               />
               <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <CircleBadge bg="#FFFFFF" color="#0B0C0E" size={44}>2</CircleBadge>
                 <Pill bg="rgba(255,255,255,0.14)" color="#FFFFFF">Phase 02</Pill>
               </div>
               <div style={{ position: 'relative', zIndex: 2 }}>
-                <h3 style={{ fontSize: 36, fontWeight: 600, margin: '0 0 10px' }}>React &amp; Express</h3>
-                <p style={{ fontSize: 22, color: '#D1D5DB', margin: 0 }}>UI · Hooks · REST API</p>
+                <h3 style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.02em', margin: '0 0 14px' }}>
+                  React &amp; Express
+                </h3>
+                <div style={{ marginBottom: 16 }}>
+                  <Pill bg="rgba(255,255,255,0.14)" color="#E5E7EB">
+                    ⚡ Development · Connection
+                  </Pill>
+                </div>
+                <p style={{ fontSize: 21, color: '#D1D5DB', lineHeight: 1.42, margin: 0 }}>
+                  Build full-stack applications with React and Express.
+                </p>
               </div>
             </div>
           </Step>
 
           <Step duration={260}>
-            <MorphElement id="flow-hero-card">
-              <div style={{ height: '100%', borderRadius: 30, background: 'var(--osd-accent)', color: '#0B0C0E' }}>
-                <div
-                  style={{
-                    width: '100%',
-                    height: '100%',
-                    borderRadius: 30,
-                    overflow: 'hidden',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    justifyContent: 'space-between',
-                  }}
-                >
-                  <div style={{ position: 'relative', height: 220, overflow: 'hidden' }}>
-                    <img src={limeWave} alt="Sculpted lime wave" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />
-                    <div style={{ position: 'absolute', top: 24, left: 26 }}>
-                      <Pill bg="#0B0C0E" color="#C7F938">Phase 03</Pill>
-                    </div>
-                    <div style={{ position: 'absolute', top: 24, right: 26 }}>
-                      <CircleBadge bg="#FFFFFF" color="#0B0C0E" size={44}>↗</CircleBadge>
-                    </div>
-                  </div>
-
-                  <div style={{ padding: '28px 38px 38px' }}>
-                    <h3 style={{ fontSize: 36, fontWeight: 600, margin: '0 0 10px' }}>Agentic AI</h3>
-                    <p style={{ fontSize: 22, fontWeight: 500, color: '#1A2405', margin: 0 }}>Tools · RAG · Multi-Agent</p>
-                  </div>
-                </div>
+            <div
+              style={{
+                height: '100%',
+                borderRadius: 30,
+                overflow: 'hidden',
+                position: 'relative',
+                background: 'var(--osd-accent)',
+                color: '#0B0C0E',
+                padding: '34px 36px 38px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxSizing: 'border-box',
+              }}
+            >
+              <img
+                src={roadmap3}
+                alt=""
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  background:
+                    'linear-gradient(180deg, rgba(11,18,4,0.10) 0%, rgba(199,249,56,0.88) 64%, rgba(199,249,56,0.98) 100%)',
+                  pointerEvents: 'none',
+                }}
+              />
+              <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Pill bg="rgba(11,12,14,0.78)" color="#C7F938">Phase 03</Pill>
+                <CircleBadge bg="#FFFFFF" color="#0B0C0E" size={44}>→</CircleBadge>
               </div>
-            </MorphElement>
+              <div style={{ position: 'relative', zIndex: 2 }}>
+                <h3 style={{ fontSize: 40, fontWeight: 600, letterSpacing: '-0.02em', margin: '0 0 14px' }}>
+                  Agentic AI
+                </h3>
+                <div style={{ marginBottom: 16 }}>
+                  <Pill bg="rgba(11,12,14,0.12)" color="#0B0C0E">
+                    ✦ Intelligence · Autonomy
+                  </Pill>
+                </div>
+                <p style={{ fontSize: 21, color: '#1A2405', fontWeight: 500, lineHeight: 1.42, margin: 0 }}>
+                  Create intelligent systems that can act and reason.
+                </p>
+              </div>
+            </div>
           </Step>
         </Steps>
+      </div>
+
+      <div
+        style={{
+          marginTop: 26,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          gap: 24,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <CircleBadge bg="#F3F4F6" color="#0B0C0E" size={44}>◈</CircleBadge>
+          <span style={{ fontSize: 21, fontWeight: 600 }}>Foundation</span>
+        </div>
+        <div style={{ width: 220, height: 2, background: '#E5E7EB' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <CircleBadge bg="#0B0C0E" color="#FFFFFF" size={44}>⚡</CircleBadge>
+          <span style={{ fontSize: 21, fontWeight: 600 }}>Application</span>
+        </div>
+        <div style={{ width: 220, height: 2, background: '#E5E7EB' }} />
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <CircleBadge bg="#C7F938" color="#0B0C0E" size={44}>✦</CircleBadge>
+          <span style={{ fontSize: 21, fontWeight: 600 }}>Intelligence</span>
+        </div>
       </div>
     </div>
   );
@@ -3217,18 +3907,316 @@ const Slide24Phase3CDemoDay: Page = () => {
   );
 };
 
+const Slide25ClassFormat: Page = () => {
+  const animate = useIsActivePage();
+
+  return (
+    <div
+      className="rab-deck"
+      style={{
+        width: '100%',
+        height: '100%',
+        background: 'var(--osd-bg)',
+        color: 'var(--osd-text)',
+        fontFamily: 'var(--osd-font-body)',
+        padding: '44px 80px 56px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        boxSizing: 'border-box',
+      }}
+    >
+      <TopNav section="ROADMAP" />
+
+      <div style={{ marginTop: 18 }}>
+        <Pill bg={C.mist} color="#0B0C0E">Logistics</Pill>
+        <h2
+          style={{
+            fontFamily: 'var(--osd-font-display)',
+            fontSize: 64,
+            fontWeight: 500,
+            lineHeight: 1.12,
+            letterSpacing: '-0.03em',
+            margin: '14px 0 0',
+          }}
+        >
+          <TextGenerate text="Class" active={animate} />
+          <Highlight active={animate} delayMs={160}>
+            format
+          </Highlight>
+        </h2>
+      </div>
+
+      <div
+        className="rab-grid-steps"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gap: 28,
+          flex: 1,
+          marginTop: 30,
+        }}
+      >
+        <Steps>
+          <Step duration={250}>
+            <div
+              style={{
+                height: '100%',
+                background: 'var(--osd-accent)',
+                color: '#0B0C0E',
+                borderRadius: 32,
+                padding: 46,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Pill bg="#0B0C0E" color="#C7F938">Core Session</Pill>
+                <CircleBadge bg="#0B0C0E" color="#FFFFFF" size={46}>⏱</CircleBadge>
+              </div>
+              <div>
+                <div style={{ fontSize: 108, fontWeight: 500, letterSpacing: '-0.04em', lineHeight: 1 }}>
+                  1.5 hrs
+                </div>
+                <div style={{ fontSize: 30, fontWeight: 600, marginTop: 16 }}>
+                  Focused Live Class
+                </div>
+                <p style={{ fontSize: 22, color: '#1A2405', fontWeight: 500, lineHeight: 1.45, margin: '10px 0 0' }}>
+                  Concept breakdown, live coding walkthroughs, and building each feature block
+                  together.
+                </p>
+              </div>
+            </div>
+          </Step>
+
+          <Step duration={250}>
+            <div
+              style={{
+                height: '100%',
+                background: C.obsidian,
+                color: '#FFFFFF',
+                borderRadius: 32,
+                padding: 46,
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxSizing: 'border-box',
+                position: 'relative',
+                overflow: 'hidden',
+              }}
+            >
+              <img
+                src={obsidianWave}
+                alt=""
+                style={{
+                  position: 'absolute',
+                  inset: 0,
+                  width: '100%',
+                  height: '100%',
+                  objectFit: 'cover',
+                  opacity: 0.52,
+                  pointerEvents: 'none',
+                }}
+              />
+              <div style={{ position: 'relative', zIndex: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Pill bg="#1E2228" color="#C7F938">Optional Bonus Time</Pill>
+                <CircleBadge bg="#FFFFFF" color="#0B0C0E" size={46}>+</CircleBadge>
+              </div>
+              <div style={{ position: 'relative', zIndex: 2 }}>
+                <div style={{ fontSize: 44, fontWeight: 600, lineHeight: 1.15 }}>
+                  Extended Hands-On Practice
+                </div>
+                <p style={{ fontSize: 24, color: '#D1D5DB', lineHeight: 1.5, margin: '18px 0 0' }}>
+                  Sometimes I&apos;ll extend class for extra practice, debugging, and live Q&amp;A
+                  for anyone who wants to stay and build.
+                </p>
+              </div>
+            </div>
+          </Step>
+        </Steps>
+      </div>
+    </div>
+  );
+};
+
+const Slide26BeforeClassBegins: Page = () => {
+  const animate = useIsActivePage();
+
+  return (
+    <div
+      className="rab-deck"
+      style={{
+        width: '100%',
+        height: '100%',
+        background: 'var(--osd-bg)',
+        color: 'var(--osd-text)',
+        fontFamily: 'var(--osd-font-body)',
+        padding: '44px 80px 56px',
+        display: 'flex',
+        flexDirection: 'column',
+        justifyContent: 'space-between',
+        boxSizing: 'border-box',
+      }}
+    >
+      <TopNav section="ROADMAP" />
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginTop: 14 }}>
+        <h2
+          style={{
+            fontFamily: 'var(--osd-font-display)',
+            fontSize: 62,
+            fontWeight: 500,
+            lineHeight: 1.12,
+            letterSpacing: '-0.03em',
+            margin: 0,
+          }}
+        >
+          <TextGenerate text="Before class" active={animate} />
+          <Highlight active={animate} delayMs={180}>
+            begins
+          </Highlight>
+        </h2>
+        <Pill bg="#0B0C0E" color="#C7F938">Quick Setup Checklist</Pill>
+      </div>
+
+      <div
+        className="rab-grid-steps"
+        style={{
+          display: 'grid',
+          gridTemplateColumns: '1fr 1fr',
+          gridTemplateRows: '1fr 1fr',
+          gap: 22,
+          flex: 1,
+          marginTop: 26,
+        }}
+      >
+        <Steps>
+          <Step duration={230}>
+            <div
+              style={{
+                height: '100%',
+                background: C.mist,
+                borderRadius: 28,
+                padding: '32px 36px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <CircleBadge bg="#0B0C0E" color="#C7F938" size={46}>01</CircleBadge>
+                <Pill bg="#FFFFFF" color="#0B0C0E">Editor</Pill>
+              </div>
+              <div>
+                <div style={{ fontSize: 30, fontWeight: 600 }}>Install VS Code</div>
+                <p style={{ fontSize: 21, color: C.muted, margin: '8px 0 0', lineHeight: 1.4 }}>
+                  Have Visual Studio Code installed and ready before our first coding session.
+                </p>
+              </div>
+            </div>
+          </Step>
+
+          <Step duration={230}>
+            <div
+              style={{
+                height: '100%',
+                background: C.mist,
+                borderRadius: 28,
+                padding: '32px 36px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <CircleBadge bg="#0B0C0E" color="#FFFFFF" size={46}>02</CircleBadge>
+                <Pill bg="#FFFFFF" color="#0B0C0E">Google Drive</Pill>
+              </div>
+              <div>
+                <div style={{ fontSize: 30, fontWeight: 600 }}>Join the Drive Folder</div>
+                <p style={{ fontSize: 21, color: C.muted, margin: '8px 0 0', lineHeight: 1.4 }}>
+                  All recorded class videos, presentation slides, and notes are uploaded there.
+                </p>
+              </div>
+            </div>
+          </Step>
+
+          <Step duration={230}>
+            <div
+              style={{
+                height: '100%',
+                background: C.obsidian,
+                color: '#FFFFFF',
+                borderRadius: 28,
+                padding: '32px 36px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <CircleBadge bg="#C7F938" color="#0B0C0E" size={46}>03</CircleBadge>
+                <Pill bg="#1E2228" color="#C7F938">WhatsApp Group</Pill>
+              </div>
+              <div>
+                <div style={{ fontSize: 30, fontWeight: 600 }}>Stay Active on WhatsApp</div>
+                <p style={{ fontSize: 21, color: '#D1D5DB', margin: '8px 0 0', lineHeight: 1.4 }}>
+                  Check for official notices &amp; class timings from me, and ask any course or
+                  out-of-course queries anytime.
+                </p>
+              </div>
+            </div>
+          </Step>
+
+          <Step duration={240}>
+            <div
+              style={{
+                height: '100%',
+                background: 'var(--osd-accent)',
+                color: '#0B0C0E',
+                borderRadius: 28,
+                padding: '32px 36px',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                boxSizing: 'border-box',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <CircleBadge bg="#0B0C0E" color="#C7F938" size={46}>04</CircleBadge>
+                <Pill bg="#0B0C0E" color="#FFFFFF">Punctuality</Pill>
+              </div>
+              <div>
+                <div style={{ fontSize: 30, fontWeight: 700 }}>Join Class on Time</div>
+                <p style={{ fontSize: 21, color: '#1A2405', fontWeight: 500, margin: '8px 0 0', lineHeight: 1.4 }}>
+                  Log in right on schedule so we jump straight into live coding without delays.
+                </p>
+              </div>
+            </div>
+          </Step>
+        </Steps>
+      </div>
+    </div>
+  );
+};
+
 export const notes: (string | undefined)[] = [
   'Keep this waiting screen up 5–10 minutes before class begins so early joiners can grab coffee and test their mic.',
   'Introduce yourself: 3+ years shipping production software, full-stack React & Express systems, and practical Agentic AI.',
   'Run quick 30-second student intros: Name & background, coding experience, and one repetitive task they want AI to automate.',
-  'Contrast traditional software first: hardcoded if/else rules break the moment a customer asks something off-script.',
-  'Now show how Agentic AI solves Order #402: Analyze → Use Tools (Order DB, Stock, FAQ Policy) → Decide → Act.',
+  'Contrast traditional software first: predefined state machines only follow hardcoded if/else branches and fall back on unmapped scenarios.',
+  'Click the right panel live to transition from the active Act step (drafting response) to the completed Order #402-B exchange confirmation.',
   'Use the Car + Autopilot metaphor: React & Express are the car; Agentic AI is the autopilot module plugged inside.',
   'Layer 1 is React.js—fast Single Page Applications composed from snap-together Lego components.',
   'Layer 2 is Express.js—keeping API keys, databases, and business logic safe on the server.',
   'Watch the architecture morph: Layer 3 plugs the Agentic AI Engine (LLM + Tools + Pinecone) right into Express.',
-  'Walk through the Day 60 Capstone storefront and narrate how the AI answers a real query and escalates an edge case.',
-  'Show the ascending 4-milestone staircase: students ship 3 mini-apps on the way to the Day 60 Capstone.',
+  'Click the storefront screenshot to zoom into the interactive demo player, then click the right side to step through all 5 clips (Home → Search → Details → Cart → AI Chatbot).',
+  'Show how we build VOGUE block by block: Block 1 after React UI, Block 2 in useState, Block 3 in APIs.',
   'Quick breather slide before walking briskly through the 3-phase syllabus.',
   'High-level overview of our 3 phases: Core JS & Git, React & Express, and Agentic AI Engineering.',
   'Phase 1 refresher: arrays/objects, async/await Promises, and Git/GitHub workflow.',
@@ -3242,6 +4230,8 @@ export const notes: (string | undefined)[] = [
   'Phase 3A (Modules 01–04): Node CLI agent loop, live catalog tool calling, and Pinecone vector search.',
   'Phase 3B (Modules 05–08): Grounded RAG, intent routing, responder handoff, and an Evaluator judge agent.',
   'Phase 3C (Modules 09–12): Quality gates, loop caps, full-stack React Chat UI, and presenting live on Demo Day!',
+  'Explain class format: 1.5 hours of focused live instruction, with occasional optional extended practice time for anyone who wants to stay and code.',
+  'Wrap up with the quick before-class checklist: install VS Code, join the Google Drive folder, stay active in WhatsApp for notices & queries, and join on time!',
 ];
 
 export const meta: SlideMeta = {
@@ -3275,4 +4265,6 @@ export default [
   Slide22Phase3AMechanics,
   Slide23Phase3BMultiAgent,
   Slide24Phase3CDemoDay,
+  Slide25ClassFormat,
+  Slide26BeforeClassBegins,
 ] satisfies Page[];
