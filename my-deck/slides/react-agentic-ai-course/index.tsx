@@ -90,14 +90,25 @@ const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
 const HOLD: Keyframe[] = [{ opacity: 1 }, { opacity: 1 }];
 
 export const transition: SlideTransition = {
-  duration: 280,
-  exit: { duration: 280, easing: EASE_IN, keyframes: HOLD },
-  enter: {
-    duration: 280,
+  duration: 500,
+  exit: {
+    duration: 500,
     easing: EASE_OUT,
     keyframes: [
-      { opacity: 0, transform: 'translateX(calc(var(--osd-dir, 1) * 12px)) scale(0.992)' },
-      { opacity: 1, transform: 'translateX(0) scale(1)' },
+      { opacity: 1, transform: 'scale(1)', filter: 'blur(0px)' },
+      { opacity: 1, transform: 'scale(1.035)', filter: 'blur(3px)' },
+    ],
+  },
+  enter: {
+    duration: 500,
+    easing: EASE_OUT,
+    keyframes: [
+      {
+        opacity: 0,
+        transform: 'translateX(calc(var(--osd-dir, 1) * 96px)) scale(0.965)',
+        filter: 'blur(5px)',
+      },
+      { opacity: 1, transform: 'translateX(0) scale(1)', filter: 'blur(0px)' },
     ],
   },
 };
