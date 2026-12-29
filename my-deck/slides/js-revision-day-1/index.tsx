@@ -374,12 +374,22 @@ const CodeBlock = ({
   maxHeight?: number;
 }) => {
   const [showingSolution, setShowingSolution] = useState(false);
-  const [source, setSource] = useState(code);
+  const starterDraftRef = useRef(code);
+  const solutionDraftRef = useRef(solution ?? '');
   const [editorDoc, setEditorDoc] = useState(code);
   const [resetSignal, setResetSignal] = useState(0);
   const [logs, setLogs] = useState<{ kind: 'log' | 'error'; text: string }[] | null>(null);
 
+  const handleEditorChange = (val: string) => {
+    if (showingSolution) {
+      solutionDraftRef.current = val;
+    } else {
+      starterDraftRef.current = val;
+    }
+  };
+
   const runCode = () => {
+    const activeSource = showingSolution ? solutionDraftRef.current : starterDraftRef.current;
     const captured: { kind: 'log' | 'error'; text: string }[] = [];
     const sandboxConsole = {
       log: (...args: unknown[]) =>
@@ -390,7 +400,7 @@ const CodeBlock = ({
         captured.push({ kind: 'error', text: args.map(formatConsoleArg).join(' ') }),
     };
     try {
-      const fn = new Function('console', source);
+      const fn = new Function('console', activeSource);
       fn(sandboxConsole);
       if (captured.length === 0) {
         captured.push({ kind: 'log', text: '✓ Executed with no console output.' });
@@ -405,8 +415,9 @@ const CodeBlock = ({
   };
 
   const resetCode = () => {
+    starterDraftRef.current = code;
+    solutionDraftRef.current = solution ?? '';
     setShowingSolution(false);
-    setSource(code);
     setEditorDoc(code);
     setLogs(null);
     setResetSignal((n) => n + 1);
@@ -415,9 +426,8 @@ const CodeBlock = ({
   const toggleSolution = () => {
     if (!solution) return;
     const next = !showingSolution;
-    const nextCode = next ? solution : code;
+    const nextCode = next ? solutionDraftRef.current : starterDraftRef.current;
     setShowingSolution(next);
-    setSource(nextCode);
     setEditorDoc(nextCode);
     setLogs(null);
     setResetSignal((n) => n + 1);
@@ -536,7 +546,7 @@ const CodeBlock = ({
         readOnly={!editable}
         fontSize={fontSize}
         maxHeight={logs ? Math.max(240, maxHeight - 110) : maxHeight}
-        onChange={setSource}
+        onChange={handleEditorChange}
         resetSignal={resetSignal}
       />
 
@@ -993,9 +1003,10 @@ const InteractiveQuiz = ({
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: q.code ? '1fr 1.05fr' : '1fr',
+            gridTemplateColumns: '1fr 1.05fr',
             gap: 32,
             alignItems: 'stretch',
+            minHeight: 540,
           }}
         >
           <div
@@ -1922,17 +1933,12 @@ const Stage3Quiz: Page = () => (
           'console.log prints 10 inside double(), but without a return statement the function returns undefined.',
       },
       {
-        prompt: 'Why does an arrow method fail when accessing this.items inside an object?',
-        code: `const cart = {\n  items: ["Latte"],\n  count: () => this.items.length,\n};`,
-        options: [
-          'Arrow functions cannot return numbers',
-          'Arrow functions do not bind their own this',
-          'Object properties cannot hold arrow functions',
-          'this.items must use let instead of const',
-        ],
+        prompt: 'What does user.greet() return?',
+        code: `const user = {\n  name: "Maya",\n  greet() {\n    return "Hi, " + this.name;\n  },\n};\nconsole.log(user.greet());`,
+        options: ['"Hi, undefined"', '"Hi, Maya"', 'ReferenceError', '"Hi, user"'],
         correctIndex: 1,
         explanation:
-          'Arrow functions inherit this from their surrounding lexical scope instead of binding to the object.',
+          'Inside a method called as user.greet(), this refers to the user object, so this.name is "Maya".',
       },
       {
         prompt: 'What do greet(undefined) and greet(null) return?',
@@ -2288,7 +2294,7 @@ export const notes: (string | undefined)[] = [
   'Run Quiz 02 together — pause on Q3 (reference copy) and Q4 (0 is falsy).',
   'Switch to your editor and live-code function declarations, arrow functions, default params, and object methods with this.',
   'Give students 15 minutes on Exercise 03. Remind them not to use arrow functions for cart methods.',
-  'Run Quiz 03 together — emphasize return vs console.log and arrow this binding.',
+  'Run Quiz 03 together — emphasize return vs console.log, calling object methods, and default parameters.',
   'Switch to your editor and live-code .filter(), .map(), .find(), .some()/.every(), and .reduce().',
   'Give students 15 minutes on Exercise 04. Encourage chaining .filter().reduce() on task 5.',
   'Run Quiz 04 together — reinforce the curly-brace return trap in .map() and mutation awareness.',
