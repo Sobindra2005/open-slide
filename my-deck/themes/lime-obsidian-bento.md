@@ -177,6 +177,10 @@ const TopNav = ({
 );
 ```
 
+## Classroom Timer
+
+For teaching decks built with this theme, include the 4-mode `ClassTimerOverlay` (`start` · `break` · `research` · `solve`) documented in the `class-timer` skill — toggled via **`T`** or a live countdown pill in `TopNav`, with SVG progress ring, target clock time, quick minute presets, research/solve prompt input, Web Audio chime, and Web Speech API announcements.
+
 ## Motion
 
 - Philosophy: subtle — crisp 220ms opacity + 8px vertical settle; never bouncy or theatrical.

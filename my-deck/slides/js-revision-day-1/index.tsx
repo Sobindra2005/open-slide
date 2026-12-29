@@ -6,6 +6,7 @@ import {
   type Page,
   type SlideMeta,
   type SlideTransition,
+  useIsActivePage,
   useSlidePageNumber,
 } from '@open-slide/core';
 import { basicSetup, EditorView } from 'codemirror';
@@ -120,6 +121,851 @@ const Highlight = ({ children }: { children: ReactNode }) => (
   </span>
 );
 
+type OverlayTimerMode = 'start' | 'break' | 'research' | 'solve';
+type OverlayTimerStatus = 'idle' | 'running' | 'paused' | 'finished';
+
+type GlobalTimerState = {
+  open: boolean;
+  mode: OverlayTimerMode;
+  status: OverlayTimerStatus;
+  targetMs: number | null;
+  totalDurationMs: number;
+  pausedRemainingMs: number;
+  prompt: string;
+};
+
+let globalTimerState: GlobalTimerState = {
+  open: false,
+  mode: 'start',
+  status: 'idle',
+  targetMs: null,
+  totalDurationMs: 0,
+  pausedRemainingMs: 0,
+  prompt: '',
+};
+
+const globalTimerListeners = new Set<() => void>();
+
+function setGlobalTimer(patch: Partial<GlobalTimerState>) {
+  globalTimerState = { ...globalTimerState, ...patch };
+  for (const fn of globalTimerListeners) fn();
+}
+
+function playTimerChime() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + i * 0.11;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.14, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.6);
+    });
+  } catch {
+    // Ignore autoplay-blocked audio
+  }
+}
+
+const TIMER_MODE_COPY: Record<
+  OverlayTimerMode,
+  {
+    tab: string;
+    short: string;
+    heading: string;
+    subtitle: string;
+    doneBadge: string;
+    doneHeading: string;
+    doneSubtitle: string;
+    voice: string;
+  }
+> = {
+  start: {
+    tab: 'Class Start',
+    short: 'START',
+    heading: 'Class starting soon',
+    subtitle: 'Grab a coffee, open your editor & get ready.',
+    doneBadge: 'Time is up',
+    doneHeading: "Let's start the class",
+    doneSubtitle: 'JavaScript Revision — Day 1',
+    voice: "Let's start the class.",
+  },
+  break: {
+    tab: 'Break',
+    short: 'BREAK',
+    heading: 'Taking a short break',
+    subtitle: 'Stretch, grab water, and be back before the chime.',
+    doneBadge: 'Break over',
+    doneHeading: "Let's resume the class",
+    doneSubtitle: 'Picking up right where we left off.',
+    voice: "Break is over. Let's resume the class.",
+  },
+  research: {
+    tab: 'Research',
+    short: 'RESEARCH',
+    heading: 'Research & explore',
+    subtitle: 'Look up the concept, test ideas, and prepare your answer.',
+    doneBadge: 'Research complete',
+    doneHeading: "Let's share what you found",
+    doneSubtitle: 'Ready to discuss and answer together.',
+    voice: "Research time is up. Let's discuss what you found.",
+  },
+  solve: {
+    tab: 'Solve',
+    short: 'SOLVE',
+    heading: 'Solve the challenge',
+    subtitle: 'Write your solution and test it before the chime.',
+    doneBadge: 'Time is up',
+    doneHeading: "Let's review the solution",
+    doneSubtitle: 'Walk through the working code together.',
+    voice: "Time is up. Let's review the solution together.",
+  },
+};
+
+function speakTimerAnnouncement(mode: OverlayTimerMode) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(TIMER_MODE_COPY[mode].voice);
+    utter.lang = 'en-US';
+    utter.rate = 0.96;
+    const voices = window.speechSynthesis.getVoices();
+    const preferred =
+      voices.find((v) => /en[-_]US/i.test(v.lang) && /natural|google|samantha|aria|zira/i.test(v.name)) ||
+      voices.find((v) => /^en/i.test(v.lang));
+    if (preferred) utter.voice = preferred;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // Ignore speech synthesis errors
+  }
+}
+
+function computeOverlayRemainingMs(s: GlobalTimerState, now: number): number {
+  if (s.status === 'running' && s.targetMs !== null) return Math.max(0, s.targetMs - now);
+  if (s.status === 'paused') return Math.max(0, s.pausedRemainingMs);
+  return 0;
+}
+
+function formatOverlayCountdown(ms: number): string {
+  const totalSec = Math.ceil(ms / 1000);
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hrs > 0) {
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function formatClockTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function defaultTargetClock(offsetMinutes = 5): string {
+  const d = new Date(Date.now() + offsetMinutes * 60_000);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function startOverlayToClock(hhmm: string, mode: OverlayTimerMode) {
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return;
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+  if (target.getTime() <= now.getTime()) target.setDate(target.getDate() + 1);
+  const duration = target.getTime() - now.getTime();
+  setGlobalTimer({
+    mode,
+    status: 'running',
+    targetMs: target.getTime(),
+    totalDurationMs: duration,
+    pausedRemainingMs: duration,
+  });
+}
+
+function addOverlayMinutes(mins: number, fallbackMode: OverlayTimerMode) {
+  if (!Number.isFinite(mins) || mins <= 0) return;
+  const addMs = mins * 60_000;
+  const now = Date.now();
+  if (globalTimerState.status === 'running' && globalTimerState.targetMs !== null) {
+    const newTarget = globalTimerState.targetMs + addMs;
+    setGlobalTimer({
+      targetMs: newTarget,
+      totalDurationMs: Math.max(globalTimerState.totalDurationMs + addMs, newTarget - now),
+    });
+  } else if (globalTimerState.status === 'paused') {
+    const nextRem = globalTimerState.pausedRemainingMs + addMs;
+    setGlobalTimer({
+      pausedRemainingMs: nextRem,
+      totalDurationMs: Math.max(globalTimerState.totalDurationMs + addMs, nextRem),
+    });
+  } else {
+    setGlobalTimer({
+      mode: fallbackMode,
+      status: 'running',
+      targetMs: now + addMs,
+      totalDurationMs: addMs,
+      pausedRemainingMs: addMs,
+    });
+  }
+}
+
+function togglePauseOverlayTimer() {
+  const now = Date.now();
+  if (globalTimerState.status === 'running' && globalTimerState.targetMs !== null) {
+    setGlobalTimer({
+      status: 'paused',
+      pausedRemainingMs: Math.max(0, globalTimerState.targetMs - now),
+      targetMs: null,
+    });
+  } else if (globalTimerState.status === 'paused' && globalTimerState.pausedRemainingMs > 0) {
+    setGlobalTimer({
+      status: 'running',
+      targetMs: now + globalTimerState.pausedRemainingMs,
+    });
+  }
+}
+
+function resetOverlayTimer() {
+  setGlobalTimer({
+    status: 'idle',
+    targetMs: null,
+    totalDurationMs: 0,
+    pausedRemainingMs: 0,
+  });
+}
+
+function useGlobalClassTimer(isActive: boolean) {
+  const [state, setState] = useState<GlobalTimerState>(globalTimerState);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const sync = () => setState(globalTimerState);
+    globalTimerListeners.add(sync);
+    sync();
+    return () => {
+      globalTimerListeners.delete(sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isActive || state.status !== 'running' || state.targetMs === null) return;
+    const id = window.setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (
+        globalTimerState.status === 'running' &&
+        globalTimerState.targetMs !== null &&
+        t >= globalTimerState.targetMs
+      ) {
+        const finishedMode = globalTimerState.mode;
+        playTimerChime();
+        window.setTimeout(() => speakTimerAnnouncement(finishedMode), 420);
+        setGlobalTimer({
+          status: 'finished',
+          open: true,
+          targetMs: null,
+          pausedRemainingMs: 0,
+        });
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [isActive, state.status, state.targetMs]);
+
+  return { state, remainingMs: computeOverlayRemainingMs(state, now) };
+}
+
+const ClassTimerOverlay = ({ isActive }: { isActive: boolean }) => {
+  const { state, remainingMs } = useGlobalClassTimer(isActive);
+  const [targetClock, setTargetClock] = useState(() => defaultTargetClock(5));
+  const [customMin, setCustomMin] = useState('');
+
+  useEffect(() => {
+    if (!isActive) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || target?.isContentEditable || target?.closest('.cm-editor')) {
+        return;
+      }
+      if ((e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setGlobalTimer({ open: !globalTimerState.open });
+      } else if (e.key === 'Escape' && globalTimerState.open) {
+        e.stopPropagation();
+        setGlobalTimer({ open: false });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isActive]);
+
+  if (!isActive || !state.open) return null;
+
+  const copy = TIMER_MODE_COPY[state.mode];
+  const progress =
+    state.totalDurationMs > 0 ? Math.max(0, Math.min(1, remainingMs / state.totalDurationMs)) : 0;
+  const ringRadius = 152;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc * (1 - progress);
+  const showPromptBox = state.mode === 'research' || state.mode === 'solve';
+
+  if (state.status === 'finished') {
+    return (
+      <div
+        onClick={(e) => e.stopPropagation()}
+        onKeyDown={(e) => e.stopPropagation()}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 60,
+          background: 'rgba(8, 9, 10, 0.90)',
+          backdropFilter: 'blur(16px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 48,
+          boxSizing: 'border-box',
+        }}
+      >
+        <div
+          style={{
+            width: 840,
+            background: '#111317',
+            border: '1px solid #262B34',
+            borderRadius: 34,
+            padding: '56px 64px',
+            color: '#FFFFFF',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 24,
+            boxShadow: '0 32px 84px rgba(0,0,0,0.55)',
+          }}
+        >
+          <span
+            style={{
+              background: 'var(--osd-accent)',
+              color: '#0B0C0E',
+              padding: '8px 22px',
+              borderRadius: 999,
+              fontFamily: MONO,
+              fontSize: 16,
+              fontWeight: 700,
+              letterSpacing: '0.06em',
+              textTransform: 'uppercase',
+            }}
+          >
+            {copy.doneBadge}
+          </span>
+          <h2
+            style={{
+              fontFamily: 'var(--osd-font-display)',
+              fontSize: 64,
+              fontWeight: 600,
+              letterSpacing: '-0.03em',
+              lineHeight: 1.1,
+              margin: 0,
+            }}
+          >
+            {copy.doneHeading}
+          </h2>
+          <p style={{ fontSize: 22, color: '#9CA3AF', margin: 0 }}>
+            {state.prompt.trim() || copy.doneSubtitle}
+          </p>
+          <div style={{ display: 'flex', gap: 14, marginTop: 10 }}>
+            <button
+              type="button"
+              onClick={() => speakTimerAnnouncement(state.mode)}
+              style={{
+                border: '1px solid #2E3440',
+                background: '#1A1E26',
+                color: '#FFFFFF',
+                padding: '16px 26px',
+                borderRadius: 999,
+                fontSize: 19,
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}
+            >
+              🔊 Replay Voice
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                  window.speechSynthesis.cancel();
+                }
+                resetOverlayTimer();
+                setGlobalTimer({ open: false });
+              }}
+              style={{
+                border: 'none',
+                background: 'var(--osd-accent)',
+                color: '#0B0C0E',
+                padding: '16px 36px',
+                borderRadius: 999,
+                fontSize: 20,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}
+            >
+              Continue →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 60,
+        background: 'rgba(8, 9, 10, 0.88)',
+        backdropFilter: 'blur(16px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 48,
+        boxSizing: 'border-box',
+      }}
+    >
+      <div
+        style={{
+          width: 1160,
+          background: '#111317',
+          border: '1px solid #262B34',
+          borderRadius: 34,
+          padding: '40px 48px',
+          color: '#FFFFFF',
+          boxShadow: '0 36px 96px rgba(0,0,0,0.6)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 28,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              type="button"
+              className="jsr-tab-btn"
+              onClick={() => setGlobalTimer({ mode: 'start' })}
+              style={{
+                border: 'none',
+                padding: '10px 22px',
+                borderRadius: 999,
+                fontSize: 16,
+                fontWeight: 700,
+                fontFamily: 'inherit',
+                background: state.mode === 'start' ? 'var(--osd-accent)' : '#1D2129',
+                color: state.mode === 'start' ? '#0B0C0E' : '#9CA3AF',
+              }}
+            >
+              Class Start
+            </button>
+            <button
+              type="button"
+              className="jsr-tab-btn"
+              onClick={() => setGlobalTimer({ mode: 'break' })}
+              style={{
+                border: 'none',
+                padding: '10px 22px',
+                borderRadius: 999,
+                fontSize: 16,
+                fontWeight: 700,
+                fontFamily: 'inherit',
+                background: state.mode === 'break' ? 'var(--osd-accent)' : '#1D2129',
+                color: state.mode === 'break' ? '#0B0C0E' : '#9CA3AF',
+              }}
+            >
+              Break
+            </button>
+            <button
+              type="button"
+              className="jsr-tab-btn"
+              onClick={() => setGlobalTimer({ mode: 'research' })}
+              style={{
+                border: 'none',
+                padding: '10px 22px',
+                borderRadius: 999,
+                fontSize: 16,
+                fontWeight: 700,
+                fontFamily: 'inherit',
+                background: state.mode === 'research' ? LAVENDER : '#1D2129',
+                color: state.mode === 'research' ? '#0B0C0E' : '#9CA3AF',
+              }}
+            >
+              Research
+            </button>
+            <button
+              type="button"
+              className="jsr-tab-btn"
+              onClick={() => setGlobalTimer({ mode: 'solve' })}
+              style={{
+                border: 'none',
+                padding: '10px 22px',
+                borderRadius: 999,
+                fontSize: 16,
+                fontWeight: 700,
+                fontFamily: 'inherit',
+                background: state.mode === 'solve' ? 'var(--osd-accent)' : '#1D2129',
+                color: state.mode === 'solve' ? '#0B0C0E' : '#9CA3AF',
+              }}
+            >
+              Solve
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="jsr-tab-btn"
+            onClick={() => setGlobalTimer({ open: false })}
+            style={{
+              border: '1px solid #2B303A',
+              background: '#1A1E25',
+              color: '#FFFFFF',
+              padding: '10px 20px',
+              borderRadius: 999,
+              fontSize: 15,
+              fontWeight: 600,
+              fontFamily: 'inherit',
+            }}
+          >
+            Hide (T / Esc) ✕
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '370px 1fr', gap: 44, alignItems: 'center' }}>
+          <div style={{ position: 'relative', width: 350, height: 350, margin: '0 auto' }}>
+            <svg viewBox="0 0 350 350" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
+              <circle cx="175" cy="175" r={ringRadius} fill="none" stroke="#1E222A" strokeWidth="10" />
+              <circle
+                cx="175"
+                cy="175"
+                r={ringRadius}
+                fill="none"
+                stroke={state.mode === 'research' ? LAVENDER : '#C7F938'}
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={ringCirc}
+                strokeDashoffset={state.status === 'idle' ? ringCirc : ringOffset}
+                style={{ transition: 'stroke-dashoffset 260ms linear' }}
+              />
+            </svg>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 80,
+                  fontWeight: 600,
+                  letterSpacing: '-0.04em',
+                  fontVariantNumeric: 'tabular-nums',
+                  lineHeight: 1,
+                }}
+              >
+                {formatOverlayCountdown(remainingMs)}
+              </div>
+              <div
+                style={{
+                  fontSize: 18,
+                  color: state.mode === 'research' ? LAVENDER : '#C7F938',
+                  fontWeight: 600,
+                  marginTop: 12,
+                }}
+              >
+                {state.status === 'running' && state.targetMs
+                  ? `Ends at ${formatClockTime(state.targetMs)}`
+                  : state.status === 'paused'
+                    ? 'Paused'
+                    : 'Set a duration or target time'}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 20 }}>
+            <div>
+              <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.02em' }}>
+                {copy.heading}
+              </div>
+              <div style={{ fontSize: 19, color: '#9CA3AF', marginTop: 6 }}>{copy.subtitle}</div>
+            </div>
+
+            {showPromptBox && (
+              <input
+                type="text"
+                value={state.prompt}
+                onChange={(e) => setGlobalTimer({ prompt: e.target.value })}
+                placeholder={
+                  state.mode === 'research'
+                    ? 'Optional: Type the question to research (e.g. Difference between null & undefined)...'
+                    : 'Optional: Type the task to solve...'
+                }
+                style={{
+                  width: '100%',
+                  boxSizing: 'border-box',
+                  background: '#0B0C0E',
+                  color: '#FFFFFF',
+                  border: '1px solid #303642',
+                  borderRadius: 16,
+                  padding: '14px 18px',
+                  fontSize: 19,
+                  fontFamily: 'inherit',
+                }}
+              />
+            )}
+
+            <div
+              style={{
+                background: '#171B22',
+                border: '1px solid #262B34',
+                borderRadius: 20,
+                padding: '16px 22px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 14,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', color: '#9CA3AF' }}>
+                  TARGET END TIME
+                </div>
+                <div style={{ fontSize: 15, color: '#6B7280', marginTop: 2 }}>
+                  Auto-calculates from current time
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input
+                  type="time"
+                  value={targetClock}
+                  onChange={(e) => setTargetClock(e.target.value)}
+                  style={{
+                    background: '#0B0C0E',
+                    color: '#FFFFFF',
+                    border: '1px solid #303642',
+                    borderRadius: 12,
+                    padding: '10px 14px',
+                    fontSize: 19,
+                    fontWeight: 600,
+                    fontFamily: MONO,
+                    colorScheme: 'dark',
+                  }}
+                />
+                <button
+                  type="button"
+                  className="jsr-tab-btn"
+                  onClick={() => startOverlayToClock(targetClock, state.mode)}
+                  style={{
+                    border: 'none',
+                    background: 'var(--osd-accent)',
+                    color: '#0B0C0E',
+                    padding: '12px 22px',
+                    borderRadius: 12,
+                    fontSize: 17,
+                    fontWeight: 700,
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  Start →
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', color: '#9CA3AF' }}>
+                ADD TIME (MINUTES)
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                <button
+                  type="button"
+                  className="jsr-tab-btn"
+                  onClick={() => addOverlayMinutes(2, state.mode)}
+                  style={{
+                    border: '1px solid #2E3440',
+                    background: '#1A1E26',
+                    color: '#FFFFFF',
+                    padding: '10px 18px',
+                    borderRadius: 999,
+                    fontSize: 17,
+                    fontWeight: 600,
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  +2m
+                </button>
+                <button
+                  type="button"
+                  className="jsr-tab-btn"
+                  onClick={() => addOverlayMinutes(3, state.mode)}
+                  style={{
+                    border: '1px solid #2E3440',
+                    background: '#1A1E26',
+                    color: '#FFFFFF',
+                    padding: '10px 18px',
+                    borderRadius: 999,
+                    fontSize: 17,
+                    fontWeight: 600,
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  +3m
+                </button>
+                <button
+                  type="button"
+                  className="jsr-tab-btn"
+                  onClick={() => addOverlayMinutes(5, state.mode)}
+                  style={{
+                    border: '1px solid #2E3440',
+                    background: '#1A1E26',
+                    color: '#FFFFFF',
+                    padding: '10px 18px',
+                    borderRadius: 999,
+                    fontSize: 17,
+                    fontWeight: 600,
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  +5m
+                </button>
+                <button
+                  type="button"
+                  className="jsr-tab-btn"
+                  onClick={() => addOverlayMinutes(10, state.mode)}
+                  style={{
+                    border: '1px solid #2E3440',
+                    background: '#1A1E26',
+                    color: '#FFFFFF',
+                    padding: '10px 18px',
+                    borderRadius: 999,
+                    fontSize: 17,
+                    fontWeight: 600,
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  +10m
+                </button>
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const n = Number(customMin);
+                    if (n > 0) {
+                      addOverlayMinutes(n, state.mode);
+                      setCustomMin('');
+                    }
+                  }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <input
+                    type="number"
+                    min={1}
+                    max={180}
+                    placeholder="Custom"
+                    value={customMin}
+                    onChange={(e) => setCustomMin(e.target.value)}
+                    style={{
+                      width: 96,
+                      background: '#0B0C0E',
+                      color: '#FFFFFF',
+                      border: '1px solid #303642',
+                      borderRadius: 999,
+                      padding: '10px 14px',
+                      fontSize: 16,
+                      fontFamily: 'inherit',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    className="jsr-tab-btn"
+                    style={{
+                      border: 'none',
+                      background: LAVENDER,
+                      color: '#0B0C0E',
+                      padding: '10px 16px',
+                      borderRadius: 999,
+                      fontSize: 16,
+                      fontWeight: 700,
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    + Add
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button
+                type="button"
+                disabled={state.status === 'idle'}
+                onClick={togglePauseOverlayTimer}
+                style={{
+                  border: '1px solid #2E3440',
+                  background: state.status === 'idle' ? '#14171D' : '#FFFFFF',
+                  color: state.status === 'idle' ? '#4B5563' : '#0B0C0E',
+                  padding: '12px 24px',
+                  borderRadius: 999,
+                  fontSize: 17,
+                  fontWeight: 700,
+                  cursor: state.status === 'idle' ? 'default' : 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                {state.status === 'paused' ? 'Resume ▶' : 'Pause ⏸'}
+              </button>
+              <button
+                type="button"
+                className="jsr-tab-btn"
+                onClick={resetOverlayTimer}
+                style={{
+                  border: '1px solid #2E3440',
+                  background: '#1A1E26',
+                  color: '#D1D5DB',
+                  padding: '12px 24px',
+                  borderRadius: 999,
+                  fontSize: 17,
+                  fontWeight: 600,
+                  fontFamily: 'inherit',
+                }}
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const TopNav = ({
   active,
   dark = false,
@@ -127,63 +973,98 @@ const TopNav = ({
   active: 'OVERVIEW' | 'VARIABLES' | 'TYPES' | 'FUNCTIONS' | 'ARRAYS' | 'CAPSTONE';
   dark?: boolean;
 }) => {
+  const isActive = useIsActivePage();
+  const { state, remainingMs } = useGlobalClassTimer(isActive);
   const ink = dark ? '#FFFFFF' : '#0B0C0E';
   const dim = dark ? '#6B7280' : '#8C919A';
+  const isLive = state.status === 'running' || state.status === 'paused';
+
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        width: '100%',
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <div
-          style={{
-            width: 32,
-            height: 32,
-            borderRadius: 8,
-            background: dark ? 'var(--osd-accent)' : '#0B0C0E',
-            color: dark ? '#0B0C0E' : 'var(--osd-accent)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontSize: 15,
-            fontWeight: 700,
-            fontFamily: MONO,
-          }}
-        >
-          JS
-        </div>
-        <span
-          style={{
-            fontSize: 20,
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            color: ink,
-          }}
-        >
-          Day 1 · JS Revision
-        </span>
-      </div>
+    <>
       <div
         style={{
           display: 'flex',
-          gap: 30,
-          fontSize: 13,
-          fontWeight: 600,
-          letterSpacing: '0.09em',
-          textTransform: 'uppercase',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          width: '100%',
         }}
       >
-        <span style={{ color: active === 'OVERVIEW' ? ink : dim }}>OVERVIEW</span>
-        <span style={{ color: active === 'VARIABLES' ? ink : dim }}>01 VARIABLES</span>
-        <span style={{ color: active === 'TYPES' ? ink : dim }}>02 TYPES</span>
-        <span style={{ color: active === 'FUNCTIONS' ? ink : dim }}>03 FUNCTIONS</span>
-        <span style={{ color: active === 'ARRAYS' ? ink : dim }}>04 ARRAYS</span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div
+            style={{
+              width: 32,
+              height: 32,
+              borderRadius: 8,
+              background: dark ? 'var(--osd-accent)' : '#0B0C0E',
+              color: dark ? '#0B0C0E' : 'var(--osd-accent)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: 15,
+              fontWeight: 700,
+              fontFamily: MONO,
+            }}
+          >
+            JS
+          </div>
+          <span
+            style={{
+              fontSize: 20,
+              fontWeight: 600,
+              letterSpacing: '-0.02em',
+              color: ink,
+            }}
+          >
+            Day 1 · JS Revision
+          </span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 26 }}>
+          <div
+            style={{
+              display: 'flex',
+              gap: 28,
+              fontSize: 13,
+              fontWeight: 600,
+              letterSpacing: '0.09em',
+              textTransform: 'uppercase',
+            }}
+          >
+            <span style={{ color: active === 'OVERVIEW' ? ink : dim }}>OVERVIEW</span>
+            <span style={{ color: active === 'VARIABLES' ? ink : dim }}>01 VARIABLES</span>
+            <span style={{ color: active === 'TYPES' ? ink : dim }}>02 TYPES</span>
+            <span style={{ color: active === 'FUNCTIONS' ? ink : dim }}>03 FUNCTIONS</span>
+            <span style={{ color: active === 'ARRAYS' ? ink : dim }}>04 ARRAYS</span>
+          </div>
+          <button
+            type="button"
+            className="jsr-tab-btn"
+            onClick={(e) => {
+              e.stopPropagation();
+              setGlobalTimer({ open: true });
+            }}
+            style={{
+              padding: '7px 14px',
+              borderRadius: 999,
+              border: isLive
+                ? '1px solid transparent'
+                : `1px solid ${dark ? DARK_BORDER : LIGHT_BORDER}`,
+              background: isLive ? 'var(--osd-accent)' : dark ? '#14171C' : SOFT_MIST,
+              color: isLive ? '#0B0C0E' : ink,
+              fontFamily: MONO,
+              fontSize: 13,
+              fontWeight: 700,
+              letterSpacing: '0.04em',
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {isLive
+              ? `⏱ ${formatOverlayCountdown(remainingMs)} · ${TIMER_MODE_COPY[state.mode].short}`
+              : '⏱ TIMER (T)'}
+          </button>
+        </div>
       </div>
-    </div>
+      <ClassTimerOverlay isActive={isActive} />
+    </>
   );
 };
 
@@ -209,6 +1090,336 @@ const Footer = ({ dark = false, label = 'JAVASCRIPT REVISION · DAY 1' }: { dark
       <span style={{ fontVariantNumeric: 'tabular-nums' }}>
         {String(current).padStart(2, '0')} / {String(total).padStart(2, '0')}
       </span>
+    </div>
+  );
+};
+
+const formatClock = (totalSeconds: number): string => {
+  const mins = Math.floor(totalSeconds / 60);
+  const secs = totalSeconds % 60;
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+};
+
+const ClassTimer = ({
+  researchMinutes = 3,
+  solveMinutes = 10,
+}: {
+  researchMinutes?: number;
+  solveMinutes?: number;
+}) => {
+  const [mode, setMode] = useState<'research' | 'solve'>('research');
+  const [secondsLeft, setSecondsLeft] = useState(researchMinutes * 60);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setRunning(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  const switchMode = (nextMode: 'research' | 'solve') => {
+    setMode(nextMode);
+    setRunning(false);
+    setSecondsLeft((nextMode === 'research' ? researchMinutes : solveMinutes) * 60);
+  };
+
+  const adjust = (deltaSeconds: number) => {
+    setSecondsLeft((prev) => Math.max(0, prev + deltaSeconds));
+  };
+
+  const reset = () => {
+    setRunning(false);
+    setSecondsLeft((mode === 'research' ? researchMinutes : solveMinutes) * 60);
+  };
+
+  const isDone = secondsLeft === 0;
+  const isUrgent = secondsLeft > 0 && secondsLeft <= 30;
+  const clockColor = isDone ? ERROR_RED : isUrgent ? '#FFBD2E' : 'var(--osd-accent)';
+
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 10,
+        padding: '8px 12px',
+        borderRadius: 999,
+        background: OBSIDIAN,
+        border: `1.5px solid ${isDone ? ERROR_RED : DARK_BORDER}`,
+      }}
+    >
+      <div
+        style={{
+          display: 'inline-flex',
+          background: '#16191D',
+          borderRadius: 999,
+          padding: 3,
+          gap: 2,
+        }}
+      >
+        <button
+          type="button"
+          className="jsr-tab-btn"
+          onClick={() => switchMode('research')}
+          style={{
+            padding: '6px 14px',
+            borderRadius: 999,
+            border: 'none',
+            background: mode === 'research' ? LAVENDER : 'transparent',
+            color: mode === 'research' ? '#0B0C0E' : MUTED_DARK,
+            fontFamily: MONO,
+            fontSize: 13,
+            fontWeight: 700,
+            letterSpacing: '0.04em',
+          }}
+        >
+          RESEARCH
+        </button>
+        <button
+          type="button"
+          className="jsr-tab-btn"
+          onClick={() => switchMode('solve')}
+          style={{
+            padding: '6px 14px',
+            borderRadius: 999,
+            border: 'none',
+            background: mode === 'solve' ? 'var(--osd-accent)' : 'transparent',
+            color: mode === 'solve' ? '#0B0C0E' : MUTED_DARK,
+            fontFamily: MONO,
+            fontSize: 13,
+            fontWeight: 700,
+            letterSpacing: '0.04em',
+          }}
+        >
+          SOLVE
+        </button>
+      </div>
+
+      <button
+        type="button"
+        className="jsr-tab-btn"
+        onClick={() => adjust(-60)}
+        title="Subtract 1 minute"
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: 999,
+          border: `1px solid ${DARK_BORDER}`,
+          background: '#16191D',
+          color: '#D1D5DB',
+          fontFamily: MONO,
+          fontSize: 16,
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        −
+      </button>
+
+      <span
+        style={{
+          fontFamily: MONO,
+          fontSize: 22,
+          fontWeight: 700,
+          color: clockColor,
+          fontVariantNumeric: 'tabular-nums',
+          minWidth: 74,
+          textAlign: 'center',
+        }}
+      >
+        {isDone ? 'DONE' : formatClock(secondsLeft)}
+      </span>
+
+      <button
+        type="button"
+        className="jsr-tab-btn"
+        onClick={() => adjust(60)}
+        title="Add 1 minute"
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: 999,
+          border: `1px solid ${DARK_BORDER}`,
+          background: '#16191D',
+          color: '#D1D5DB',
+          fontFamily: MONO,
+          fontSize: 16,
+          fontWeight: 700,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+      >
+        +
+      </button>
+
+      <button
+        type="button"
+        className="jsr-tab-btn"
+        onClick={() => {
+          if (isDone) reset();
+          else setRunning((r) => !r);
+        }}
+        style={{
+          padding: '7px 16px',
+          borderRadius: 999,
+          border: 'none',
+          background: running ? '#1F242B' : 'var(--osd-accent)',
+          color: running ? '#FFFFFF' : '#0B0C0E',
+          fontFamily: MONO,
+          fontSize: 13,
+          fontWeight: 700,
+          letterSpacing: '0.04em',
+        }}
+      >
+        {running ? '⏸ PAUSE' : '▶ START'}
+      </button>
+
+      <button
+        type="button"
+        className="jsr-tab-btn"
+        onClick={reset}
+        title="Reset timer"
+        style={{
+          padding: '7px 12px',
+          borderRadius: 999,
+          border: `1px solid ${DARK_BORDER}`,
+          background: 'transparent',
+          color: MUTED_DARK,
+          fontFamily: MONO,
+          fontSize: 13,
+          fontWeight: 600,
+        }}
+      >
+        ↺
+      </button>
+    </div>
+  );
+};
+
+const QuizTimer = ({ defaultSeconds = 60 }: { defaultSeconds?: number }) => {
+  const [secondsLeft, setSecondsLeft] = useState(defaultSeconds);
+  const [running, setRunning] = useState(false);
+
+  useEffect(() => {
+    if (!running) return;
+    const id = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          setRunning(false);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [running]);
+
+  const isDone = secondsLeft === 0;
+  const isUrgent = secondsLeft > 0 && secondsLeft <= 15;
+
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      onKeyDown={(e) => e.stopPropagation()}
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        gap: 8,
+        padding: '6px 12px',
+        borderRadius: 999,
+        background: '#16191D',
+        border: `1px solid ${isDone ? ERROR_RED : DARK_BORDER}`,
+      }}
+    >
+      <span
+        style={{
+          fontFamily: MONO,
+          fontSize: 17,
+          fontWeight: 700,
+          color: isDone ? ERROR_RED : isUrgent ? '#FFBD2E' : '#FFFFFF',
+          fontVariantNumeric: 'tabular-nums',
+          minWidth: 58,
+          textAlign: 'center',
+        }}
+      >
+        {isDone ? '00:00' : formatClock(secondsLeft)}
+      </span>
+      <button
+        type="button"
+        className="jsr-tab-btn"
+        onClick={() => {
+          if (isDone) {
+            setSecondsLeft(defaultSeconds);
+            setRunning(true);
+          } else {
+            setRunning((r) => !r);
+          }
+        }}
+        style={{
+          padding: '5px 12px',
+          borderRadius: 999,
+          border: 'none',
+          background: running ? '#262B33' : 'var(--osd-accent)',
+          color: running ? '#FFFFFF' : '#0B0C0E',
+          fontFamily: MONO,
+          fontSize: 13,
+          fontWeight: 700,
+        }}
+      >
+        {running ? '⏸' : '▶'}
+      </button>
+      <button
+        type="button"
+        className="jsr-tab-btn"
+        onClick={() => setSecondsLeft((s) => s + 30)}
+        title="Add 30 seconds"
+        style={{
+          padding: '5px 10px',
+          borderRadius: 999,
+          border: `1px solid ${DARK_BORDER}`,
+          background: 'transparent',
+          color: '#D1D5DB',
+          fontFamily: MONO,
+          fontSize: 13,
+          fontWeight: 600,
+        }}
+      >
+        +30s
+      </button>
+      <button
+        type="button"
+        className="jsr-tab-btn"
+        onClick={() => {
+          setRunning(false);
+          setSecondsLeft(defaultSeconds);
+        }}
+        title="Reset timer"
+        style={{
+          padding: '5px 9px',
+          borderRadius: 999,
+          border: `1px solid ${DARK_BORDER}`,
+          background: 'transparent',
+          color: MUTED_DARK,
+          fontFamily: MONO,
+          fontSize: 13,
+          fontWeight: 600,
+        }}
+      >
+        ↺
+      </button>
     </div>
   );
 };
@@ -958,9 +2169,10 @@ const InteractiveQuiz = ({
                 onClick={() => setCurrentIdx(4)}
               />
             )}
+            <QuizTimer defaultSeconds={60} />
             <div
               style={{
-                marginLeft: 10,
+                marginLeft: 4,
                 padding: '10px 22px',
                 borderRadius: 999,
                 background: '#16191D',
@@ -1376,19 +2588,7 @@ const Stage1Exercise: Page = () => (
         >
           Exercise 01: <Highlight>Checkout State</Highlight>
         </h1>
-        <span
-          style={{
-            padding: '10px 22px',
-            borderRadius: 999,
-            background: '#0B0C0E',
-            color: 'var(--osd-accent)',
-            fontFamily: MONO,
-            fontSize: 17,
-            fontWeight: 600,
-          }}
-        >
-          10 MIN · HANDS-ON
-        </span>
+        <ClassTimer researchMinutes={3} solveMinutes={10} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.08fr', gap: 28, alignItems: 'start' }}>
@@ -1588,19 +2788,7 @@ const Stage2Exercise: Page = () => (
         >
           Exercise 02: <Highlight>Live Order Payload</Highlight>
         </h1>
-        <span
-          style={{
-            padding: '10px 22px',
-            borderRadius: 999,
-            background: '#0B0C0E',
-            color: 'var(--osd-accent)',
-            fontFamily: MONO,
-            fontSize: 17,
-            fontWeight: 600,
-          }}
-        >
-          12 MIN · HANDS-ON
-        </span>
+        <ClassTimer researchMinutes={3} solveMinutes={12} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.08fr', gap: 28, alignItems: 'start' }}>
@@ -1816,19 +3004,7 @@ const Stage3Exercise: Page = () => (
         >
           Exercise 03: <Highlight>Pricing Engine &amp; Cart</Highlight>
         </h1>
-        <span
-          style={{
-            padding: '10px 22px',
-            borderRadius: 999,
-            background: '#0B0C0E',
-            color: 'var(--osd-accent)',
-            fontFamily: MONO,
-            fontSize: 17,
-            fontWeight: 600,
-          }}
-        >
-          15 MIN · HANDS-ON
-        </span>
+        <ClassTimer researchMinutes={4} solveMinutes={15} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.08fr', gap: 28, alignItems: 'start' }}>
@@ -2020,19 +3196,7 @@ const Stage4Exercise: Page = () => (
         >
           Exercise 04: <Highlight>Dashboard Queries</Highlight>
         </h1>
-        <span
-          style={{
-            padding: '10px 22px',
-            borderRadius: 999,
-            background: '#0B0C0E',
-            color: 'var(--osd-accent)',
-            fontFamily: MONO,
-            fontSize: 17,
-            fontWeight: 600,
-          }}
-        >
-          15 MIN · HANDS-ON
-        </span>
+        <ClassTimer researchMinutes={4} solveMinutes={15} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.08fr', gap: 28, alignItems: 'start' }}>
@@ -2174,19 +3338,7 @@ const Capstone: Page = () => (
         >
           Final Challenge: <Highlight>generateReceipt()</Highlight>
         </h1>
-        <span
-          style={{
-            padding: '12px 24px',
-            borderRadius: 999,
-            background: 'var(--osd-accent)',
-            color: '#0B0C0E',
-            fontFamily: MONO,
-            fontSize: 17,
-            fontWeight: 700,
-          }}
-        >
-          10 MIN · ALL 4 STAGES
-        </span>
+        <ClassTimer researchMinutes={3} solveMinutes={10} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.05fr', gap: 28, alignItems: 'stretch' }}>
