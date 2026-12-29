@@ -101,6 +101,10 @@ const MOTION_CSS = `
   from { opacity: 0; transform: scale(0.92); }
   to   { opacity: 1; transform: scale(1); }
 }
+@keyframes rab-celebrate-ring {
+  0%   { opacity: 0.75; transform: scale(0.72); }
+  100% { opacity: 0;    transform: scale(1.65); }
+}
 .rab-deck [data-osd-step] {
   transition: opacity 320ms cubic-bezier(0.22, 1, 0.36, 1), transform 380ms cubic-bezier(0.22, 1, 0.36, 1) !important;
 }
@@ -386,6 +390,692 @@ const Pill = ({
 
 const NAV_SECTIONS = ['WELCOME', 'THE WHY', 'CAPSTONE', 'ROADMAP'] as const;
 
+type TimerMode = 'start' | 'break';
+type TimerStatus = 'idle' | 'running' | 'paused' | 'finished';
+
+type ClassTimerState = {
+  open: boolean;
+  mode: TimerMode;
+  status: TimerStatus;
+  targetMs: number | null;
+  totalDurationMs: number;
+  pausedRemainingMs: number;
+};
+
+let timerState: ClassTimerState = {
+  open: false,
+  mode: 'start',
+  status: 'idle',
+  targetMs: null,
+  totalDurationMs: 0,
+  pausedRemainingMs: 0,
+};
+
+const timerListeners = new Set<() => void>();
+
+function emitTimer() {
+  for (const fn of timerListeners) fn();
+}
+
+function setTimerState(patch: Partial<ClassTimerState>) {
+  timerState = { ...timerState, ...patch };
+  emitTimer();
+}
+
+function playWelcomeChime() {
+  if (typeof window === 'undefined') return;
+  try {
+    const AudioCtx =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = new AudioCtx();
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = freq;
+      const start = ctx.currentTime + i * 0.11;
+      gain.gain.setValueAtTime(0.0001, start);
+      gain.gain.exponentialRampToValueAtTime(0.14, start + 0.03);
+      gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.55);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(start);
+      osc.stop(start + 0.6);
+    });
+  } catch {
+    // Ignore autoplay-blocked audio
+  }
+}
+
+function computeRemainingMs(s: ClassTimerState, now: number): number {
+  if (s.status === 'running' && s.targetMs !== null) {
+    return Math.max(0, s.targetMs - now);
+  }
+  if (s.status === 'paused') return Math.max(0, s.pausedRemainingMs);
+  return 0;
+}
+
+function formatCountdown(ms: number): string {
+  const totalSec = Math.ceil(ms / 1000);
+  const hrs = Math.floor(totalSec / 3600);
+  const mins = Math.floor((totalSec % 3600) / 60);
+  const secs = totalSec % 60;
+  if (hrs > 0) {
+    return `${String(hrs).padStart(2, '0')}:${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+  }
+  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+}
+
+function formatClockTime(ms: number): string {
+  return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+function defaultTargetInputValue(offsetMinutes = 5): string {
+  const d = new Date(Date.now() + offsetMinutes * 60_000);
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function startTimerToClock(hhmm: string, mode: TimerMode) {
+  const [hStr, mStr] = hhmm.split(':');
+  const h = Number(hStr);
+  const m = Number(mStr);
+  if (!Number.isFinite(h) || !Number.isFinite(m)) return;
+  const now = new Date();
+  const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0);
+  if (target.getTime() <= now.getTime()) {
+    target.setDate(target.getDate() + 1);
+  }
+  const duration = target.getTime() - now.getTime();
+  setTimerState({
+    mode,
+    status: 'running',
+    targetMs: target.getTime(),
+    totalDurationMs: duration,
+    pausedRemainingMs: duration,
+  });
+}
+
+function addTimerMinutes(mins: number, fallbackMode: TimerMode) {
+  if (!Number.isFinite(mins) || mins <= 0) return;
+  const addMs = mins * 60_000;
+  const now = Date.now();
+  if (timerState.status === 'running' && timerState.targetMs !== null) {
+    const newTarget = timerState.targetMs + addMs;
+    setTimerState({
+      targetMs: newTarget,
+      totalDurationMs: Math.max(timerState.totalDurationMs + addMs, newTarget - now),
+    });
+  } else if (timerState.status === 'paused') {
+    const nextRem = timerState.pausedRemainingMs + addMs;
+    setTimerState({
+      pausedRemainingMs: nextRem,
+      totalDurationMs: Math.max(timerState.totalDurationMs + addMs, nextRem),
+    });
+  } else {
+    setTimerState({
+      mode: fallbackMode,
+      status: 'running',
+      targetMs: now + addMs,
+      totalDurationMs: addMs,
+      pausedRemainingMs: addMs,
+    });
+  }
+}
+
+function togglePauseTimer() {
+  const now = Date.now();
+  if (timerState.status === 'running' && timerState.targetMs !== null) {
+    setTimerState({
+      status: 'paused',
+      pausedRemainingMs: Math.max(0, timerState.targetMs - now),
+      targetMs: null,
+    });
+  } else if (timerState.status === 'paused' && timerState.pausedRemainingMs > 0) {
+    setTimerState({
+      status: 'running',
+      targetMs: now + timerState.pausedRemainingMs,
+    });
+  }
+}
+
+function resetTimer() {
+  setTimerState({
+    status: 'idle',
+    targetMs: null,
+    totalDurationMs: 0,
+    pausedRemainingMs: 0,
+  });
+}
+
+function speakAnnouncement(mode: TimerMode) {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const text =
+      mode === 'start' ? "Let's start the class." : "Break is over. Let's resume the class.";
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = 'en-US';
+    utter.rate = 0.96;
+    utter.pitch = 1.0;
+    const voices = window.speechSynthesis.getVoices();
+    const preferred =
+      voices.find((v) => /en[-_]US/i.test(v.lang) && /natural|google|samantha|aria|zira/i.test(v.name)) ||
+      voices.find((v) => /^en/i.test(v.lang));
+    if (preferred) utter.voice = preferred;
+    window.speechSynthesis.speak(utter);
+  } catch {
+    // Ignore speech synthesis errors
+  }
+}
+
+function useClassTimer(isActive: boolean) {
+  const [state, setState] = useState<ClassTimerState>(timerState);
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const sync = () => setState(timerState);
+    timerListeners.add(sync);
+    sync();
+    return () => {
+      timerListeners.delete(sync);
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!isActive || state.status !== 'running' || state.targetMs === null) return;
+    const id = window.setInterval(() => {
+      const t = Date.now();
+      setNow(t);
+      if (timerState.status === 'running' && timerState.targetMs !== null && t >= timerState.targetMs) {
+        const finishedMode = timerState.mode;
+        playWelcomeChime();
+        window.setTimeout(() => speakAnnouncement(finishedMode), 420);
+        setTimerState({
+          status: 'finished',
+          open: true,
+          targetMs: null,
+          pausedRemainingMs: 0,
+        });
+      }
+    }, 250);
+    return () => window.clearInterval(id);
+  }, [isActive, state.status, state.targetMs]);
+
+  const remainingMs = computeRemainingMs(state, now);
+  return { state, remainingMs };
+}
+
+const PRESET_MINUTES = [2, 3, 4, 5, 10] as const;
+
+const ClassTimerOverlay = ({
+  defaultMode,
+  isActive,
+}: {
+  defaultMode: TimerMode;
+  isActive: boolean;
+}) => {
+  const { state, remainingMs } = useClassTimer(isActive);
+  const [targetClock, setTargetClock] = useState(() => defaultTargetInputValue(5));
+  const [customMin, setCustomMin] = useState('');
+
+  useEffect(() => {
+    if (!isActive) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      const tag = (e.target as HTMLElement | null)?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || (e.target as HTMLElement | null)?.isContentEditable) {
+        return;
+      }
+      if ((e.key === 't' || e.key === 'T') && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault();
+        setTimerState({
+          open: !timerState.open,
+          mode: timerState.status === 'idle' ? defaultMode : timerState.mode,
+        });
+      } else if (e.key === 'Escape' && timerState.open) {
+        e.stopPropagation();
+        setTimerState({ open: false });
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isActive, defaultMode]);
+
+  if (!isActive || !state.open) return null;
+
+  const progress =
+    state.totalDurationMs > 0
+      ? Math.max(0, Math.min(1, remainingMs / state.totalDurationMs))
+      : 0;
+  const ringRadius = 152;
+  const ringCirc = 2 * Math.PI * ringRadius;
+  const ringOffset = ringCirc * (1 - progress);
+
+  if (state.status === 'finished') {
+    const isStart = state.mode === 'start';
+    return (
+      <div
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          position: 'fixed',
+          inset: 0,
+          zIndex: 60,
+          background: 'rgba(8, 9, 10, 0.90)',
+          backdropFilter: 'blur(16px)',
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: 48,
+          boxSizing: 'border-box',
+          animation: `rab-zoom-in 260ms ${EASE_FLOW} both`,
+        }}
+      >
+        <div
+          style={{
+            width: 820,
+            background: '#111317',
+            border: '1px solid #262B34',
+            borderRadius: 34,
+            padding: '56px 64px',
+            color: '#FFFFFF',
+            textAlign: 'center',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            gap: 24,
+            boxShadow: '0 32px 84px rgba(0,0,0,0.55)',
+          }}
+        >
+          <Pill bg="#C7F938" color="#0B0C0E">
+            {isStart ? 'Time is up' : 'Break over'}
+          </Pill>
+          <h2
+            style={{
+              fontFamily: 'var(--osd-font-display)',
+              fontSize: 68,
+              fontWeight: 600,
+              letterSpacing: '-0.03em',
+              lineHeight: 1.1,
+              margin: 0,
+            }}
+          >
+            {isStart ? "Let's start the class" : "Let's resume the class"}
+          </h2>
+          <p style={{ fontSize: 22, color: '#9CA3AF', margin: 0 }}>
+            {isStart ? 'React.js with Agentic AI' : 'Picking up right where we left off.'}
+          </p>
+          <div style={{ display: 'flex', gap: 14, marginTop: 10 }}>
+            <button
+              type="button"
+              onClick={() => speakAnnouncement(state.mode)}
+              style={{
+                border: '1px solid #2E3440',
+                background: '#1A1E26',
+                color: '#FFFFFF',
+                padding: '16px 26px',
+                borderRadius: 999,
+                fontSize: 19,
+                fontWeight: 600,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}
+            >
+              🔊 Replay Voice
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+                  window.speechSynthesis.cancel();
+                }
+                resetTimer();
+                setTimerState({ open: false });
+              }}
+              style={{
+                border: 'none',
+                background: '#C7F938',
+                color: '#0B0C0E',
+                padding: '16px 36px',
+                borderRadius: 999,
+                fontSize: 20,
+                fontWeight: 700,
+                cursor: 'pointer',
+                fontFamily: 'inherit',
+              }}
+            >
+              Continue →
+            </button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div
+      onClick={(e) => e.stopPropagation()}
+      style={{
+        position: 'fixed',
+        inset: 0,
+        zIndex: 60,
+        background: 'rgba(8, 9, 10, 0.88)',
+        backdropFilter: 'blur(16px)',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: 48,
+        boxSizing: 'border-box',
+        animation: `rab-zoom-in 260ms ${EASE_FLOW} both`,
+      }}
+    >
+      <div
+        style={{
+          width: 1120,
+          background: '#111317',
+          border: '1px solid #262B34',
+          borderRadius: 34,
+          padding: '40px 48px',
+          color: '#FFFFFF',
+          boxShadow: '0 36px 96px rgba(0,0,0,0.6)',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 32,
+        }}
+      >
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', gap: 10 }}>
+            <button
+              type="button"
+              onClick={() => setTimerState({ mode: 'start' })}
+              style={{
+                border: 'none',
+                cursor: 'pointer',
+                padding: '10px 22px',
+                borderRadius: 999,
+                fontSize: 16,
+                fontWeight: 700,
+                fontFamily: 'inherit',
+                background: state.mode === 'start' ? '#C7F938' : '#1D2129',
+                color: state.mode === 'start' ? '#0B0C0E' : '#9CA3AF',
+              }}
+            >
+              Class Start Timer
+            </button>
+            <button
+              type="button"
+              onClick={() => setTimerState({ mode: 'break' })}
+              style={{
+                border: 'none',
+                cursor: 'pointer',
+                padding: '10px 22px',
+                borderRadius: 999,
+                fontSize: 16,
+                fontWeight: 700,
+                fontFamily: 'inherit',
+                background: state.mode === 'break' ? '#C7F938' : '#1D2129',
+                color: state.mode === 'break' ? '#0B0C0E' : '#9CA3AF',
+              }}
+            >
+              Break Timer
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setTimerState({ open: false })}
+            style={{
+              border: '1px solid #2B303A',
+              background: '#1A1E25',
+              color: '#FFFFFF',
+              padding: '10px 20px',
+              borderRadius: 999,
+              fontSize: 15,
+              fontWeight: 600,
+              cursor: 'pointer',
+              fontFamily: 'inherit',
+            }}
+          >
+            Hide (T / Esc) ✕
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '380px 1fr', gap: 48, alignItems: 'center' }}>
+          <div style={{ position: 'relative', width: 350, height: 350, margin: '0 auto' }}>
+            <svg viewBox="0 0 350 350" style={{ width: '100%', height: '100%', transform: 'rotate(-90deg)' }}>
+              <circle cx="175" cy="175" r={ringRadius} fill="none" stroke="#1E222A" strokeWidth="10" />
+              <circle
+                cx="175"
+                cy="175"
+                r={ringRadius}
+                fill="none"
+                stroke="#C7F938"
+                strokeWidth="10"
+                strokeLinecap="round"
+                strokeDasharray={ringCirc}
+                strokeDashoffset={state.status === 'idle' ? ringCirc : ringOffset}
+                style={{ transition: 'stroke-dashoffset 260ms linear' }}
+              />
+            </svg>
+            <div
+              style={{
+                position: 'absolute',
+                inset: 0,
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <div
+                style={{
+                  fontSize: 82,
+                  fontWeight: 600,
+                  letterSpacing: '-0.04em',
+                  fontVariantNumeric: 'tabular-nums',
+                  lineHeight: 1,
+                }}
+              >
+                {formatCountdown(remainingMs)}
+              </div>
+              <div style={{ fontSize: 18, color: '#C7F938', fontWeight: 600, marginTop: 12 }}>
+                {state.status === 'running' && state.targetMs
+                  ? `${state.mode === 'start' ? 'Starts' : 'Resumes'} at ${formatClockTime(state.targetMs)}`
+                  : state.status === 'paused'
+                    ? 'Paused'
+                    : 'Set a target time'}
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+            <div>
+              <div style={{ fontSize: 34, fontWeight: 600, letterSpacing: '-0.02em' }}>
+                {state.mode === 'start' ? 'Class starting soon' : 'Taking a short break'}
+              </div>
+              <div style={{ fontSize: 19, color: '#9CA3AF', marginTop: 6 }}>
+                {state.mode === 'start'
+                  ? 'Grab a coffee, open VS Code & test your mic.'
+                  : 'Stretch, grab water, and be back before the chime.'}
+              </div>
+            </div>
+
+            <div
+              style={{
+                background: '#171B22',
+                border: '1px solid #262B34',
+                borderRadius: 20,
+                padding: '18px 22px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 14,
+              }}
+            >
+              <div>
+                <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', color: '#9CA3AF' }}>
+                  TARGET {state.mode === 'start' ? 'START' : 'RESUME'} TIME
+                </div>
+                <div style={{ fontSize: 15, color: '#6B7280', marginTop: 2 }}>
+                  Auto-calculates from current time
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input
+                  type="time"
+                  value={targetClock}
+                  onChange={(e) => setTargetClock(e.target.value)}
+                  style={{
+                    background: '#0B0C0E',
+                    color: '#FFFFFF',
+                    border: '1px solid #303642',
+                    borderRadius: 12,
+                    padding: '10px 14px',
+                    fontSize: 19,
+                    fontWeight: 600,
+                    fontFamily: C.mono,
+                    colorScheme: 'dark',
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => startTimerToClock(targetClock, state.mode)}
+                  style={{
+                    border: 'none',
+                    background: '#C7F938',
+                    color: '#0B0C0E',
+                    padding: '12px 22px',
+                    borderRadius: 12,
+                    fontSize: 17,
+                    fontWeight: 700,
+                    cursor: 'pointer',
+                    fontFamily: 'inherit',
+                  }}
+                >
+                  Start →
+                </button>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: '0.08em', color: '#9CA3AF' }}>
+                ADD EXTRA TIME (MINUTES)
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center' }}>
+                {PRESET_MINUTES.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => addTimerMinutes(m, state.mode)}
+                    style={{
+                      border: '1px solid #2E3440',
+                      background: '#1A1E26',
+                      color: '#FFFFFF',
+                      padding: '10px 18px',
+                      borderRadius: 999,
+                      fontSize: 17,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    +{m}m
+                  </button>
+                ))}
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    const n = Number(customMin);
+                    if (n > 0) {
+                      addTimerMinutes(n, state.mode);
+                      setCustomMin('');
+                    }
+                  }}
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}
+                >
+                  <input
+                    type="number"
+                    min={1}
+                    max={180}
+                    placeholder="Custom"
+                    value={customMin}
+                    onChange={(e) => setCustomMin(e.target.value)}
+                    style={{
+                      width: 96,
+                      background: '#0B0C0E',
+                      color: '#FFFFFF',
+                      border: '1px solid #303642',
+                      borderRadius: 999,
+                      padding: '10px 14px',
+                      fontSize: 16,
+                      fontFamily: 'inherit',
+                    }}
+                  />
+                  <button
+                    type="submit"
+                    style={{
+                      border: 'none',
+                      background: '#EAE8F9',
+                      color: '#0B0C0E',
+                      padding: '10px 16px',
+                      borderRadius: 999,
+                      fontSize: 16,
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      fontFamily: 'inherit',
+                    }}
+                  >
+                    + Add
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 12 }}>
+              <button
+                type="button"
+                disabled={state.status === 'idle'}
+                onClick={togglePauseTimer}
+                style={{
+                  border: '1px solid #2E3440',
+                  background: state.status === 'idle' ? '#14171D' : '#FFFFFF',
+                  color: state.status === 'idle' ? '#4B5563' : '#0B0C0E',
+                  padding: '12px 24px',
+                  borderRadius: 999,
+                  fontSize: 17,
+                  fontWeight: 700,
+                  cursor: state.status === 'idle' ? 'default' : 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                {state.status === 'paused' ? 'Resume ▶' : 'Pause ⏸'}
+              </button>
+              <button
+                type="button"
+                onClick={resetTimer}
+                style={{
+                  border: '1px solid #2E3440',
+                  background: '#1A1E26',
+                  color: '#D1D5DB',
+                  padding: '12px 24px',
+                  borderRadius: 999,
+                  fontSize: 17,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                  fontFamily: 'inherit',
+                }}
+              >
+                Reset
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
 const TopNav = ({
   section,
   dark = false,
@@ -394,97 +1084,133 @@ const TopNav = ({
   dark?: boolean;
 }) => {
   const { current, total } = useSlidePageNumber();
+  const isActive = useIsActivePage();
+  const { state: tState, remainingMs } = useClassTimer(isActive);
   const activeColor = dark ? '#FFFFFF' : '#0B0C0E';
   const inactiveColor = dark ? '#6B7280' : '#9AA0A8';
+  const defaultMode: TimerMode = current === 1 ? 'start' : 'break';
+  const hasRunning = tState.status === 'running' || tState.status === 'paused';
 
   return (
-    <div
-      style={{
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        width: '100%',
-        position: 'relative',
-        zIndex: 5,
-      }}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-        <MorphElement id="flow-brand">
-          <div
-            style={{
-              width: 32,
-              height: 32,
-              borderRadius: 8,
-              background: dark ? '#C7F938' : '#0B0C0E',
-              color: dark ? '#0B0C0E' : '#FFFFFF',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              fontSize: 17,
-              fontWeight: 700,
-            }}
-          >
-            ↗
-          </div>
-        </MorphElement>
-        <span
-          style={{
-            fontSize: 20,
-            fontWeight: 600,
-            letterSpacing: '-0.02em',
-            color: activeColor,
-          }}
-        >
-          React.js × Agentic AI
-        </span>
-      </div>
-
+    <>
       <div
         style={{
           display: 'flex',
+          justifyContent: 'space-between',
           alignItems: 'center',
-          gap: 12,
-          fontSize: 13,
-          fontWeight: 600,
-          letterSpacing: '0.09em',
-          textTransform: 'uppercase',
+          width: '100%',
+          position: 'relative',
+          zIndex: 5,
         }}
       >
-        {NAV_SECTIONS.map((s) =>
-          s === section ? (
-            <MorphElement key={s} id="flow-nav-pill">
-              <span
-                style={{
-                  padding: '7px 16px',
-                  borderRadius: 999,
-                  background: dark ? '#C7F938' : '#0B0C0E',
-                  color: dark ? '#0B0C0E' : '#FFFFFF',
-                }}
-              >
-                {s}
-              </span>
-            </MorphElement>
-          ) : (
-            <span key={s} style={{ padding: '7px 12px', color: inactiveColor }}>
-              {s}
-            </span>
-          ),
-        )}
-        <span
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <MorphElement id="flow-brand">
+            <div
+              style={{
+                width: 32,
+                height: 32,
+                borderRadius: 8,
+                background: dark ? '#C7F938' : '#0B0C0E',
+                color: dark ? '#0B0C0E' : '#FFFFFF',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                fontSize: 17,
+                fontWeight: 700,
+              }}
+            >
+              ↗
+            </div>
+          </MorphElement>
+          <span
+            style={{
+              fontSize: 20,
+              fontWeight: 600,
+              letterSpacing: '-0.02em',
+              color: activeColor,
+            }}
+          >
+            React.js × Agentic AI
+          </span>
+        </div>
+
+        <div
           style={{
-            marginLeft: 8,
-            padding: '6px 13px',
-            borderRadius: 999,
-            background: dark ? '#1A1D22' : C.mist,
-            color: activeColor,
-            fontVariantNumeric: 'tabular-nums',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 12,
             fontSize: 13,
+            fontWeight: 600,
+            letterSpacing: '0.09em',
+            textTransform: 'uppercase',
           }}
         >
-          {String(current).padStart(2, '0')} / {String(total).padStart(2, '0')}
-        </span>
+          {NAV_SECTIONS.map((s) =>
+            s === section ? (
+              <MorphElement key={s} id="flow-nav-pill">
+                <span
+                  style={{
+                    padding: '7px 16px',
+                    borderRadius: 999,
+                    background: dark ? '#C7F938' : '#0B0C0E',
+                    color: dark ? '#0B0C0E' : '#FFFFFF',
+                  }}
+                >
+                  {s}
+                </span>
+              </MorphElement>
+            ) : (
+              <span key={s} style={{ padding: '7px 12px', color: inactiveColor }}>
+                {s}
+              </span>
+            ),
+          )}
+          <button
+            type="button"
+            onClick={() =>
+              setTimerState({
+                open: true,
+                mode: tState.status === 'idle' ? defaultMode : tState.mode,
+              })
+            }
+            title="Class / Break Timer (Press T)"
+            style={{
+              marginLeft: 6,
+              border: 'none',
+              cursor: 'pointer',
+              padding: '6px 13px',
+              borderRadius: 999,
+              background: hasRunning ? '#C7F938' : dark ? '#1A1D22' : C.mist,
+              color: hasRunning ? '#0B0C0E' : activeColor,
+              fontVariantNumeric: 'tabular-nums',
+              fontSize: 13,
+              fontWeight: 700,
+              fontFamily: 'inherit',
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: 6,
+            }}
+          >
+            <span>⏱</span>
+            <span>{hasRunning ? formatCountdown(remainingMs) : 'Timer'}</span>
+          </button>
+          <span
+            style={{
+              padding: '6px 13px',
+              borderRadius: 999,
+              background: dark ? '#1A1D22' : C.mist,
+              color: activeColor,
+              fontVariantNumeric: 'tabular-nums',
+              fontSize: 13,
+            }}
+          >
+            {String(current).padStart(2, '0')} / {String(total).padStart(2, '0')}
+          </span>
+        </div>
       </div>
-    </div>
+
+      <ClassTimerOverlay defaultMode={defaultMode} isActive={isActive} />
+    </>
   );
 };
 
@@ -492,6 +1218,8 @@ const WAITING_WORDS = ['Agentic AI', 'Smart Tools', 'Real Apps'] as const;
 
 const Slide01WaitingScreen: Page = () => {
   const animate = useIsActivePage();
+  const { state: tState, remainingMs } = useClassTimer(animate);
+  const timerActive = tState.status === 'running' || tState.status === 'paused';
 
   return (
     <div
@@ -527,7 +1255,11 @@ const Slide01WaitingScreen: Page = () => {
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: 26 }}>
-          <div style={{ alignSelf: 'flex-start' }}>
+          <div
+            onClick={() => setTimerState({ open: true, mode: 'start' })}
+            style={{ alignSelf: 'flex-start', cursor: 'pointer' }}
+            title="Click to configure start timer (or press T)"
+          >
             <MovingBorderPill active={animate}>
               <span
                 style={{
@@ -538,7 +1270,16 @@ const Slide01WaitingScreen: Page = () => {
                   animation: animate ? 'rab-pulse 1.8s ease-in-out infinite' : undefined,
                 }}
               />
-              <span>Starting in a few minutes</span>
+              {timerActive ? (
+                <span style={{ fontVariantNumeric: 'tabular-nums' }}>
+                  {tState.targetMs
+                    ? `Starting at ${formatClockTime(tState.targetMs)} · `
+                    : 'Paused · '}
+                  <strong style={{ color: '#C7F938' }}>{formatCountdown(remainingMs)}</strong>
+                </span>
+              ) : (
+                <span>Starting in a few minutes · Set Timer ⏱</span>
+              )}
             </MovingBorderPill>
           </div>
 
