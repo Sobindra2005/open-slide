@@ -1445,14 +1445,7 @@ const Slide02Instructor: Page = () => {
 
             <div style={{ marginTop: 18 }}>
               <div
-                style={{
-                  fontFamily: 'var(--osd-font-display)',
-                  fontSize: 40,
-                  fontWeight: 700,
-                  letterSpacing: '-0.025em',
-                  color: '#0B0C0E',
-                  lineHeight: 1.15,
-                }}
+                style={{ fontFamily: 'var(--osd-font-display)', fontSize: 40, fontWeight: 700, letterSpacing: '-0.025em', color: '#0B0C0E', lineHeight: 1.15, translate: '0px -3.24px' }}
               >
                 Full-Stack Developer with Applied AI
               </div>
